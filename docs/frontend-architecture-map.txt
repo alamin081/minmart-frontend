@@ -1,0 +1,320 @@
+================================================================================
+  MINMART FRONTEND — COMPLETE ENTERPRISE ARCHITECTURE v2
+  Generated: 2026-05-08
+================================================================================
+
+TABLE OF CONTENTS
+=================
+1. Architecture Overview
+2. Full Project Structure
+3. API Brain System (lib/api/)
+4. Authentication System
+5. Route Guard System
+6. Dashboard System
+7. Module System (modules/)
+8. Routing Map
+9. Data Flow
+10. File Inventory
+
+================================================================================
+1. ARCHITECTURE OVERVIEW
+================================================================================
+
+Stack:         Next.js 16 (App Router) + React 19 + TypeScript + Tailwind CSS 4
+API Client:    Axios (centralized, lib/api/client.ts)
+Auth State:    Zustand + localStorage persistence (store/auth.store.ts)
+Route Guards:  Client-side AuthGuard + RoleGuard components
+Backend:       NestJS (77 REST APIs, JWT, SSLCommerz, Socket.IO)
+Base URL:      http://localhost:3000/api/v1
+
+PRINCIPLES:
+  - Pages are ONLY routers — zero business logic
+  - All API calls go through lib/api/ — single source of truth
+  - Auth state managed by Zustand with localStorage persistence
+  - Token auto-attached via request interceptor
+  - 401 triggers silent refresh → retry ONCE → or logout
+  - Role-based dashboard routing with client-side guards
+
+================================================================================
+2. FULL PROJECT STRUCTURE
+================================================================================
+
+minmart-frontend/
+├── .env.local
+│     API_URL=http://localhost:3000
+│     NEXT_PUBLIC_API_URL=http://localhost:3000/api/v1
+│
+├── lib/api/                          ← API BRAIN SYSTEM
+│   ├── client.ts                     #  Axios engine (JWT, refresh, errors)
+│   ├── auth.api.ts                   #  6 auth endpoints
+│   ├── product.api.ts                #  5 product endpoints
+│   ├── order.api.ts                  #  5 order endpoints
+│   ├── cart.api.ts                   #  5 cart endpoints
+│   ├── payment.api.ts                #  5 payment endpoints
+│   ├── user.api.ts                   #  6 user endpoints
+│   ├── category.api.ts               #  5 category endpoints
+│   ├── inventory.api.ts              #  3 inventory endpoints
+│   ├── delivery.api.ts               #  5 delivery endpoints
+│   ├── tracking.api.ts               #  3 tracking endpoints
+│   ├── notification.api.ts           #  4 notification endpoints
+│   └── index.ts                      #  Barrel export
+│
+├── store/                            ← ZUSTAND STATE
+│   └── auth.store.ts                 #  User, tokens, isAuthenticated, login/logout
+│
+├── guards/                           ← ROUTE PROTECTION
+│   ├── AuthGuard.tsx                 #  Requires authentication
+│   └── RoleGuard.tsx                 #  Requires specific roles
+│
+├── modules/                          ← DOMAIN MODULES
+│   ├── products/
+│   │   ├── components/ProductCard.tsx
+│   │   ├── api/ (delegates to lib/api)
+│   │   ├── types/ (delegates to lib/api)
+│   │   └── index.ts
+│   ├── admin/
+│   │   ├── components/ProductForm.tsx
+│   │   ├── layouts/AdminSidebar.tsx
+│   │   ├── layouts/AdminHeader.tsx
+│   │   └── index.ts
+│   ├── categories/
+│   │   └── components/CategoryBar.tsx
+│   ├── shared/
+│   │   └── components/Header.tsx, Footer.tsx
+│   ├── auth/        (scaffolded)
+│   ├── users/       (scaffolded)
+│   ├── cart/        (scaffolded)
+│   ├── orders/      (scaffolded)
+│   ├── payments/    (scaffolded)
+│   ├── inventory/   (scaffolded)
+│   ├── delivery/    (scaffolded)
+│   ├── tracking/    (scaffolded)
+│   └── notifications/ (scaffolded)
+│
+├── app/                              ← ROUTING LAYER
+│   ├── layout.tsx                    #  Root layout (Header + CategoryBar + Footer)
+│   ├── page.tsx                      #  PUBLIC HOME PAGE (product grid)
+│   ├── middleware.ts
+│   ├── globals.css
+│   ├── error.tsx
+│   ├── loading.tsx
+│   ├── not-found.tsx
+│   │
+│   ├── (auth)/                       #  AUTH ROUTES (no layout wrapper)
+│   │   ├── login/page.tsx            #  Phone + password login
+│   │   └── signup/page.tsx           #  Registration
+│   │
+│   ├── (dashboard)/                  #  PROTECTED DASHBOARD
+│   │   ├── layout.tsx                #  AuthGuard + sidebar shell
+│   │   └── dashboard/
+│   │       ├── super-admin/page.tsx  #  SUPER_ADMIN only
+│   │       ├── admin/page.tsx        #  ADMIN + SUPER_ADMIN
+│   │       ├── manager/page.tsx      #  MANAGER + ADMIN + SUPER_ADMIN
+│   │       └── delivery/page.tsx     #  DELIVERY_AGENT
+│   │
+│   ├── unauthorized/page.tsx         #  Role mismatch redirect
+│   │
+│   ├── products/[id]/page.tsx        #  Product detail (public)
+│   ├── admin/                        #  Legacy admin routes
+│   │   ├── layout.tsx
+│   │   ├── dashboard/page.tsx
+│   │   └── products/create/page.tsx
+│   ├── category/
+│   ├── search/
+│   ├── location/
+│   ├── offer/
+│   └── subscription/
+│
+└── public/
+
+================================================================================
+3. API BRAIN SYSTEM (lib/api/)
+================================================================================
+
+CORE ENGINE: client.ts
+───────────────────────
+  - Axios instance: baseURL = NEXT_PUBLIC_API_URL
+  - Request interceptor:
+      → Reads access_token from Zustand localStorage
+      → Attaches: Authorization: Bearer <token>
+      → Dev-mode logging: method + URL
+  - Response interceptor:
+      → 401 detected → reads refresh_token from localStorage
+      → Calls POST /auth/refresh (raw axios, bypasses interceptors)
+      → Updates localStorage with new access_token
+      → Retries original request ONCE
+      → If refresh fails → clears localStorage → redirects to /login
+      → Queue system for concurrent 401s (no race conditions)
+  - Error normalizer: { message, status, data }
+
+TOTAL ENDPOINTS: 52 across 11 domain API files
+(See previous documentation for full endpoint listing)
+
+================================================================================
+4. AUTHENTICATION SYSTEM
+================================================================================
+
+ZUSTAND STORE: store/auth.store.ts
+──────────────────────────────────
+  State:
+    user: { id, role, full_name, phone, email? } | null
+    access_token: string | null
+    refresh_token: string | null
+    isAuthenticated: boolean
+
+  Actions:
+    login(user, access_token, refresh_token)  → sets all + isAuthenticated=true
+    setUser(user)                              → updates user only
+    setTokens(access, refresh)                 → updates tokens only
+    updateToken(access)                        → updates access token only
+    logout()                                   → clears everything
+
+  Persistence: localStorage key = "minmart-auth"
+
+LOGIN FLOW:
+  1. User submits phone + password on /login
+  2. POST /auth/login → returns { access_token, refresh_token, user }
+  3. useAuthStore.login() persists to Zustand + localStorage
+  4. Redirect based on role:
+       SUPER_ADMIN    → /dashboard/super-admin
+       ADMIN          → /dashboard/admin
+       MANAGER        → /dashboard/manager
+       DELIVERY_AGENT → /dashboard/delivery
+       USER           → / (home page)
+
+TOKEN REFRESH FLOW:
+  1. API call returns 401
+  2. client.ts interceptor reads refresh_token from localStorage
+  3. POST /auth/refresh (bypasses interceptors)
+  4. New access_token stored in localStorage
+  5. Original request retried with new token
+  6. If refresh fails → logout + redirect to /login
+  7. Retry happens ONCE only (no infinite loops)
+
+================================================================================
+5. ROUTE GUARD SYSTEM
+================================================================================
+
+AuthGuard (guards/AuthGuard.tsx):
+  - Checks isAuthenticated + access_token from Zustand
+  - If missing → redirect to /login
+  - Shows loading spinner while checking
+  - Used in: (dashboard)/layout.tsx
+
+RoleGuard (guards/RoleGuard.tsx):
+  - Accepts allowedRoles: UserRole[]
+  - Checks user.role against allowed list
+  - If not authenticated → /login
+  - If role mismatch → /unauthorized
+  - Used in: each dashboard page
+
+PUBLIC ROUTES (no guard):
+  /                    Home page
+  /products/[id]       Product detail
+  /login               Auth
+  /signup              Auth
+
+PROTECTED ROUTES:
+  /dashboard/*         Requires AuthGuard + RoleGuard
+
+================================================================================
+6. DASHBOARD SYSTEM
+================================================================================
+
+Layout: app/(dashboard)/layout.tsx
+  - Wrapped in AuthGuard (redirects if not logged in)
+  - Dark sidebar with role-based navigation links
+  - User info display + logout button
+  - White header bar
+
+Role Pages:
+  /dashboard/super-admin  → SUPER_ADMIN only
+  /dashboard/admin        → ADMIN, SUPER_ADMIN
+  /dashboard/manager      → MANAGER, ADMIN, SUPER_ADMIN
+  /dashboard/delivery     → DELIVERY_AGENT, ADMIN, SUPER_ADMIN
+
+Each page uses RoleGuard internally for fine-grained access control.
+
+================================================================================
+7. ROUTING MAP (COMPLETE)
+================================================================================
+
+PUBLIC:
+  /                         Home (product grid)
+  /products/[id]            Product detail
+  /login                    Login page
+  /signup                   Signup page
+  /unauthorized             Access denied
+
+DASHBOARD (PROTECTED):
+  /dashboard/super-admin    Super Admin panel
+  /dashboard/admin          Admin panel
+  /dashboard/manager        Manager panel
+  /dashboard/delivery       Delivery agent panel
+
+ADMIN (LEGACY, PROTECTED):
+  /admin/dashboard          Admin overview
+  /admin/products/create    Product creation form
+
+PLACEHOLDER (EMPTY):
+  /category, /search, /location, /offer, /subscription
+
+================================================================================
+8. DATA FLOW
+================================================================================
+
+  User Action
+      ↓
+  app/ Route (thin page component)
+      ↓
+  modules/{domain}/components/ (UI)
+      ↓
+  lib/api/{domain}.api.ts (Axios call)
+      ↓
+  lib/api/client.ts interceptor
+    → Read token from localStorage (Zustand persisted)
+    → Attach Authorization header
+    → Send request
+      ↓
+  Backend (NestJS /api/v1/*)
+      ↓
+  Response
+    → client.ts response interceptor
+    → If 401 → refresh flow
+    → If error → normalize { message, status, data }
+    → If success → return res.data
+      ↓
+  Component receives clean data
+
+================================================================================
+9. FILE INVENTORY (ALL CREATED/MODIFIED)
+================================================================================
+
+  NEW FILES:
+  ──────────
+  store/auth.store.ts                           Zustand auth + localStorage
+  guards/AuthGuard.tsx                          Auth route protection
+  guards/RoleGuard.tsx                          Role-based route protection
+  app/(auth)/login/page.tsx                     Login UI
+  app/(auth)/signup/page.tsx                    Signup UI
+  app/(dashboard)/layout.tsx                    Dashboard shell + sidebar
+  app/(dashboard)/dashboard/super-admin/page.tsx
+  app/(dashboard)/dashboard/admin/page.tsx
+  app/(dashboard)/dashboard/manager/page.tsx
+  app/(dashboard)/dashboard/delivery/page.tsx
+  app/unauthorized/page.tsx                     Access denied page
+
+  UPDATED FILES:
+  ──────────────
+  lib/api/client.ts                             v2: Zustand-based token management
+  lib/api/auth.api.ts                           Phone-based login, AuthUser type
+  lib/api/index.ts                              Updated barrel export
+
+  DEPENDENCIES ADDED:
+  ───────────────────
+  axios
+  zustand
+
+================================================================================
+  END OF DOCUMENTATION v2
+================================================================================

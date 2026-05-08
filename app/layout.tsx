@@ -1,10 +1,9 @@
-// app/layout.tsx
-import Header from './components/Header';
-import Footer from './components/Footer';
+import { Header } from '@/modules/shared/components/Header';
+import { Footer } from '@/modules/shared/components/Footer';
+import { CategoryBar } from '@/modules/categories/components/CategoryBar';
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
-import Cetagory from './components/Cetagory';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -18,33 +17,22 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: 'MinMart - Your Online Grocery Store',
-  description:
-    'Shop fresh groceries online with MinMart. Fast delivery, great prices, and a wide selection of products at your fingertips.',
+  description: 'Shop fresh groceries online with MinMart.',
 };
 
 export default function RootLayout({
   children,
-}: Readonly<{
+}: {
   children: React.ReactNode;
-}>) {
+}) {
   return (
     <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        {/* Fixed Header */}
+      <body className={`${geistSans.variable} ${geistMono.variable} antialiased bg-gray-50`}>
         <Header />
-
-        {/* Fixed Category bar below Header */}
-        <Cetagory />
-
-        {/* Scrollable main content */}
-        <main className="mt-28">
-          {/* Header height (h-16) + Cetagory height (h-12) = mt-28 */}
+        <CategoryBar />
+        <main className="mt-28 min-h-screen">
           {children}
         </main>
-
-        {/* Footer at the bottom */}
         <Footer />
       </body>
     </html>

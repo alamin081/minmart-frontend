@@ -1,50 +1,53 @@
-import { fetchProductById, Product } from '@/app/lib/product-api';
+import { productApi } from '@/lib/api';
 import { notFound } from 'next/navigation';
 
 interface ProductDetailsPageProps {
-  params: Promise<{ id: string }>; // params is a Promise
+  params: { id: string };
 }
 
-export default async function ProductDetailsPage({
-  params,
-}: ProductDetailsPageProps) {
-  // Await the params before using
-  const { id } = await params;
-
-  // Fetch the product by ID
-  const product: Product | null = await fetchProductById(id);
+export default async function ProductDetailsPage({ params }: ProductDetailsPageProps) {
+  const product = await productApi.getById(params.id);
 
   if (!product) {
     notFound();
   }
 
   const imageBase64 =
-    product.images.length > 0
-      ? `data:image/png;base64,${Buffer.from(product.images[0].image_data.data).toString('base64')}`
+    product.images?.length > 0
+      ? `data:image/png;base64,${Buffer.from(
+          product.images[0].image_data.data
+        ).toString('base64')}`
       : '/placeholder.png';
 
   return (
-    <div className="p-10">
-      <img
-        src={imageBase64}
-        alt={product.name}
-        className="w-96 h-96 object-cover mb-6"
-      />
-
-      <h1 className="text-3xl font-bold mb-4">{product.name}</h1>
-
-      <p className="mb-4 text-gray-600">{product.description}</p>
-
-      <div className="text-xl">
-        <span className="line-through text-gray-400 mr-4">
-          ৳{product.price}
-        </span>
-        <span className="text-green-600 font-bold">
-          ৳{product.discount_price}
-        </span>
+    <div className="p-10 max-w-6xl mx-auto flex flex-col md:flex-row gap-10">
+      <div className="flex-1">
+        <img
+          src={imageBase64}
+          alt={product.name}
+          className="w-full rounded-lg shadow-lg object-cover max-h-[500px]"
+        />
       </div>
 
-      <p className="mt-2 text-gray-500">SKU: {product.sku}</p>
+      <div className="flex-1 space-y-4">
+        <h1 className="text-4xl font-bold text-gray-800">{product.name}</h1>
+        <p className="text-gray-600 text-lg">{product.description}</p>
+
+        <div className="flex items-center gap-4">
+          <span className="text-3xl font-bold text-green-600">
+            ৳{product.discount_price}
+          </span>
+          <span className="text-xl text-gray-400 line-through">
+            ৳{product.price}
+          </span>
+        </div>
+
+        <div className="pt-6">
+          <button className="px-8 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors">
+            Add to Cart
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

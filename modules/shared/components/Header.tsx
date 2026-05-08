@@ -1,6 +1,8 @@
 'use client';
 
-export default function Header() {
+import Link from 'next/link';
+
+export function Header() {
   return (
     <header className="w-full h-16 flex items-center px-6 shadow-md bg-white fixed top-0 left-0 z-50">
       <h1 className="text-3xl md:text-4xl font-extrabold tracking-wide">

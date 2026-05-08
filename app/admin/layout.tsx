@@ -1,6 +1,5 @@
-// app/(admin)/layout.tsx
-import Sidebar from '@/app/components/layout/admin/Sidebar';
-import Header from '@/app/components/layout/admin/Header';
+import { AdminSidebar } from '@/modules/admin/layouts/AdminSidebar';
+import { AdminHeader } from '@/modules/admin/layouts/AdminHeader';
 
 export default function AdminLayout({
   children,
@@ -8,16 +7,13 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen">
-      {/* Sidebar */}
-      <Sidebar />
-
+    <div className="flex min-h-screen bg-gray-100">
+      <AdminSidebar />
       <div className="flex-1 flex flex-col">
-        {/* Header */}
-        <Header />
-
-        {/* Main Content */}
-        <main className="flex-1 p-6 bg-gray-100">{children}</main>
+        <AdminHeader />
+        <main className="flex-1 p-8">
+          {children}
+        </main>
       </div>
     </div>
   );
