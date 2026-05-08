@@ -5,38 +5,11 @@
  */
 
 import apiClient from './client';
-import type { AuthUser } from '@/store/auth.store';
+import type { AuthUser } from '@/types/auth.types';
+import type { LoginRequest, SignupRequest, AuthResponse, ForgotPasswordRequest, ResetPasswordRequest } from '@/types/auth.types';
 
-// ──────────────────────────────────────────────
-// Types
-// ──────────────────────────────────────────────
-
-export interface LoginRequest {
-  phone: string;
-  password: string;
-}
-
-export interface SignupRequest {
-  name: string;
-  phone: string;
-  password: string;
-  email?: string;
-}
-
-export interface AuthResponse {
-  access_token: string;
-  refresh_token: string;
-  user: AuthUser;
-}
-
-export interface ForgotPasswordRequest {
-  phone: string;
-}
-
-export interface ResetPasswordRequest {
-  token: string;
-  newPassword: string;
-}
+// Re-export types for backward compatibility
+export type { LoginRequest, SignupRequest, AuthResponse, ForgotPasswordRequest, ResetPasswordRequest };
 
 // ──────────────────────────────────────────────
 // API Functions

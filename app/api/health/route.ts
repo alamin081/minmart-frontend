@@ -1,0 +1,16 @@
+/**
+ * ============================================================
+ * Health Check API Route
+ * ============================================================
+ */
+
+import { NextResponse } from 'next/server';
+
+export async function GET() {
+  return NextResponse.json({
+    status: 'healthy',
+    timestamp: new Date().toISOString(),
+    service: 'minmart-frontend',
+    version: '1.0.0',
+  });
+}

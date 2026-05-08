@@ -1,8 +1,13 @@
-import { Header } from '@/modules/shared/components/Header';
-import { Footer } from '@/modules/shared/components/Footer';
-import { CategoryBar } from '@/modules/categories/components/CategoryBar';
+/**
+ * ============================================================
+ * Root Layout — Minimal shell with providers only
+ * ============================================================
+ * No Header/Footer here. Each route group manages its own shell.
+ */
+
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
+import { AppProvider } from '@/providers/app-provider';
 import './globals.css';
 
 const geistSans = Geist({
@@ -17,7 +22,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: 'MinMart - Your Online Grocery Store',
-  description: 'Shop fresh groceries online with MinMart.',
+  description: 'Shop fresh groceries online with MinMart. Fast delivery, best prices.',
 };
 
 export default function RootLayout({
@@ -28,12 +33,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased bg-gray-50`}>
-        <Header />
-        <CategoryBar />
-        <main className="mt-28 min-h-screen">
+        <AppProvider>
           {children}
-        </main>
-        <Footer />
+        </AppProvider>
       </body>
     </html>
   );

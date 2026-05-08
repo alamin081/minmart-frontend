@@ -2,6 +2,7 @@
  * ============================================================
  * Login Page — POST /auth/login
  * ============================================================
+ * Thin page: delegates to auth module view
  */
 
 'use client';
@@ -10,7 +11,9 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { authApi } from '@/lib/api';
-import { useAuthStore, ROLE_DASHBOARD_MAP } from '@/store/auth.store';
+import { useAuthStore } from '@/stores/auth.store';
+import { ROLE_DASHBOARD_MAP } from '@/config/navigation';
+import { ROUTES } from '@/config/routes';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -43,7 +46,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 px-4">
+    <div className="min-h-screen flex items-center justify-center px-4">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-8">
         {/* Logo */}
         <div className="text-center mb-8">
@@ -91,6 +94,12 @@ export default function LoginPage() {
             />
           </div>
 
+          <div className="flex justify-end">
+            <Link href={ROUTES.FORGOT_PASSWORD} className="text-sm text-blue-600 hover:underline">
+              Forgot password?
+            </Link>
+          </div>
+
           <button
             type="submit"
             disabled={loading}
@@ -110,7 +119,7 @@ export default function LoginPage() {
         {/* Footer */}
         <div className="mt-6 text-center text-sm text-gray-500">
           Don&apos;t have an account?{' '}
-          <Link href="/signup" className="text-blue-600 hover:underline font-medium">
+          <Link href={ROUTES.SIGNUP} className="text-blue-600 hover:underline font-medium">
             Sign Up
           </Link>
         </div>

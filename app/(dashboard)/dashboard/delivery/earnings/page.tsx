@@ -1,0 +1,1 @@
+export default function EarningsPage() { return ( <div className="space-y-6"><h1 className="text-2xl font-bold text-gray-800">Earnings</h1><div className="bg-white p-6 rounded-xl shadow-sm border"><p className="text-gray-500">View your delivery earnings and payment history.</p></div></div> ); }

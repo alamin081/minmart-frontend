@@ -1,0 +1,1 @@
+export default function ManagerDeliveriesPage() { return ( <div className="space-y-6"><h1 className="text-2xl font-bold text-gray-800">Deliveries</h1><div className="bg-white p-6 rounded-xl shadow-sm border"><p className="text-gray-500">Oversee and manage delivery operations.</p></div></div> ); }

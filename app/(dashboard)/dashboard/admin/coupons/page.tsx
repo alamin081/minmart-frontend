@@ -1,0 +1,1 @@
+export default function AdminCouponsPage() { return ( <div className="space-y-6"><h1 className="text-2xl font-bold text-gray-800">Coupons</h1><div className="bg-white p-6 rounded-xl shadow-sm border"><p className="text-gray-500">Manage discount coupons and promotions.</p></div></div> ); }

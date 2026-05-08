@@ -10,7 +10,9 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { authApi } from '@/lib/api';
-import { useAuthStore, ROLE_DASHBOARD_MAP } from '@/store/auth.store';
+import { useAuthStore } from '@/stores/auth.store';
+import { ROLE_DASHBOARD_MAP } from '@/config/navigation';
+import { ROUTES } from '@/config/routes';
 
 export default function SignupPage() {
   const router = useRouter();
@@ -58,7 +60,7 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 px-4">
+    <div className="min-h-screen flex items-center justify-center px-4">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-8">
         <div className="text-center mb-8">
           <h1 className="text-4xl font-extrabold tracking-wide">
@@ -116,7 +118,7 @@ export default function SignupPage() {
 
         <div className="mt-6 text-center text-sm text-gray-500">
           Already have an account?{' '}
-          <Link href="/login" className="text-blue-600 hover:underline font-medium">Sign In</Link>
+          <Link href={ROUTES.LOGIN} className="text-blue-600 hover:underline font-medium">Sign In</Link>
         </div>
       </div>
     </div>

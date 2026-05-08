@@ -2,7 +2,8 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Product } from '@/lib/api';
+import { ROUTES } from '@/config/routes';
+import type { Product } from '@/lib/api';
 
 export const ProductCard = ({ product }: { product: Product }) => {
   const imageBase64 =
@@ -13,7 +14,7 @@ export const ProductCard = ({ product }: { product: Product }) => {
       : '/placeholder.png';
 
   return (
-    <Link href={`/products/${product.id}`}>
+    <Link href={ROUTES.PRODUCT_DETAIL(product.id)}>
       <div className="border p-4 rounded shadow-md w-64 cursor-pointer hover:shadow-lg transition bg-white">
         <img
           src={imageBase64}

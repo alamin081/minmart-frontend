@@ -17,6 +17,9 @@ import axios, {
   InternalAxiosRequestConfig,
 } from 'axios';
 
+import { env } from '@/config/env';
+import { getStoredAuth, updateStoredTokens, clearStoredAuth } from '@/lib/auth/session';
+
 // ──────────────────────────────────────────────
 // Types
 // ──────────────────────────────────────────────
@@ -33,63 +36,11 @@ interface RefreshResponse {
 }
 
 // ──────────────────────────────────────────────
-// Zustand Store Access (non-hook, for interceptors)
-// ──────────────────────────────────────────────
-
-function getAuthState() {
-  try {
-    const raw = typeof window !== 'undefined'
-      ? localStorage.getItem('minmart-auth')
-      : null;
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return parsed?.state || null;
-  } catch {
-    return null;
-  }
-}
-
-function updateAuthTokens(access_token: string, refresh_token?: string) {
-  try {
-    if (typeof window === 'undefined') return;
-    const raw = localStorage.getItem('minmart-auth');
-    if (!raw) return;
-    const parsed = JSON.parse(raw);
-    if (parsed?.state) {
-      parsed.state.access_token = access_token;
-      if (refresh_token) parsed.state.refresh_token = refresh_token;
-      localStorage.setItem('minmart-auth', JSON.stringify(parsed));
-    }
-  } catch { /* silent */ }
-}
-
-function clearAuth() {
-  try {
-    if (typeof window === 'undefined') return;
-    const raw = localStorage.getItem('minmart-auth');
-    if (!raw) return;
-    const parsed = JSON.parse(raw);
-    if (parsed?.state) {
-      parsed.state = {
-        user: null,
-        access_token: null,
-        refresh_token: null,
-        isAuthenticated: false,
-      };
-      localStorage.setItem('minmart-auth', JSON.stringify(parsed));
-    }
-  } catch { /* silent */ }
-}
-
-// ──────────────────────────────────────────────
 // Axios Instance
 // ──────────────────────────────────────────────
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1';
-const IS_DEV = process.env.NODE_ENV === 'development';
-
 const apiClient: AxiosInstance = axios.create({
-  baseURL: BASE_URL,
+  baseURL: env.API_BASE_URL,
   timeout: 15_000,
   headers: {
     'Content-Type': 'application/json',
@@ -103,12 +54,12 @@ const apiClient: AxiosInstance = axios.create({
 
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    const auth = getAuthState();
+    const auth = getStoredAuth();
     if (auth?.access_token && config.headers) {
       config.headers.Authorization = `Bearer ${auth.access_token}`;
     }
 
-    if (IS_DEV) {
+    if (env.IS_DEV) {
       console.log(
         `🔹 [API] ${config.method?.toUpperCase()} ${config.baseURL}${config.url}`,
       );
@@ -142,7 +93,7 @@ function processQueue(error: unknown, token: string | null) {
 
 apiClient.interceptors.response.use(
   (response: AxiosResponse) => {
-    if (IS_DEV) {
+    if (env.IS_DEV) {
       console.log(
         `✅ [API] ${response.config.method?.toUpperCase()} ${response.config.url} → ${response.status}`,
       );
@@ -174,19 +125,19 @@ apiClient.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const auth = getAuthState();
+        const auth = getStoredAuth();
         if (!auth?.refresh_token) {
           throw new Error('No refresh token');
         }
 
         // Call refresh endpoint with a RAW axios call (bypass interceptors)
         const { data } = await axios.post<RefreshResponse>(
-          `${BASE_URL}/auth/refresh`,
+          `${env.API_BASE_URL}/auth/refresh`,
           { refresh_token: auth.refresh_token },
         );
 
         // Update localStorage directly
-        updateAuthTokens(data.access_token, data.refresh_token);
+        updateStoredTokens(data.access_token, data.refresh_token);
 
         // Retry original request
         if (originalRequest.headers) {
@@ -198,7 +149,7 @@ apiClient.interceptors.response.use(
       } catch (refreshError) {
         processQueue(refreshError, null);
         // Force logout
-        clearAuth();
+        clearStoredAuth();
         if (typeof window !== 'undefined') {
           window.location.href = '/login';
         }

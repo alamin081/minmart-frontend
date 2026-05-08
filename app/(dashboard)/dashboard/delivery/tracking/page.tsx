@@ -1,0 +1,1 @@
+export default function TrackingPage() { return ( <div className="space-y-6"><h1 className="text-2xl font-bold text-gray-800">Live Tracking</h1><div className="bg-white p-6 rounded-xl shadow-sm border"><p className="text-gray-500">Real-time delivery tracking and location updates.</p></div></div> ); }

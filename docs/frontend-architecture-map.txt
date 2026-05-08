@@ -154,7 +154,7 @@ TOTAL ENDPOINTS: 52 across 11 domain API files
 4. AUTHENTICATION SYSTEM
 ================================================================================
 
-ZUSTAND STORE: store/auth.store.ts
+ZUSTAND STORE: store/auth.store.ts 
 ──────────────────────────────────
   State:
     user: { id, role, full_name, phone, email? } | null
