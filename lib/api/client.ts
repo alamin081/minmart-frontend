@@ -106,7 +106,13 @@ apiClient.interceptors.response.use(
     };
 
     // ── 401 → attempt silent refresh (ONCE) ──
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    // Skip refresh for auth endpoints — 401 there means invalid credentials, not expired token
+    const requestUrl = originalRequest.url || '';
+    const isAuthRoute = requestUrl.includes('/auth/login') || 
+                        requestUrl.includes('/auth/signup') || 
+                        requestUrl.includes('/auth/refresh');
+
+    if (error.response?.status === 401 && !originalRequest._retry && !isAuthRoute) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({

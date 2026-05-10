@@ -66,3 +66,7 @@ export function productImageToBase64(imageData: { type: string; data: number[] }
   // Server-side
   return `data:image/png;base64,${Buffer.from(imageData.data).toString('base64')}`;
 }
+
+// Error utilities
+export { getApiErrorMessage, getApiValidationErrors } from './error';
+export type { ParsedApiError } from './error';

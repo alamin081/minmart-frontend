@@ -13,6 +13,7 @@ import { authApi } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth.store';
 import { ROLE_DASHBOARD_MAP } from '@/config/navigation';
 import { ROUTES } from '@/config/routes';
+import { getApiErrorMessage, getApiValidationErrors } from '@/lib/utils/error';
 
 export default function SignupPage() {
   const router = useRouter();
@@ -26,6 +27,7 @@ export default function SignupPage() {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [validationErrors, setValidationErrors] = useState<string[]>([]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));
@@ -34,6 +36,7 @@ export default function SignupPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setValidationErrors([]);
 
     if (form.password !== form.confirmPassword) {
       setError('Passwords do not match');
@@ -44,16 +47,22 @@ export default function SignupPage() {
 
     try {
       const data = await authApi.signup({
-        name: form.full_name,
-        phone: form.phone,
-        password: form.password,
+        full_name: form.full_name.trim(),
+        phone: form.phone.trim(),
+        password: form.password.trim(),
       });
 
       login(data.user, data.access_token, data.refresh_token);
       const redirectTo = ROLE_DASHBOARD_MAP[data.user.role] || '/';
       router.push(redirectTo);
     } catch (err: any) {
-      setError(err.message || 'Signup failed. Please try again.');
+      // Extract all validation errors for display
+      const errors = getApiValidationErrors(err);
+      if (errors.length > 0) {
+        setValidationErrors(errors);
+      } else {
+        setError(getApiErrorMessage(err));
+      }
     } finally {
       setLoading(false);
     }
@@ -70,9 +79,21 @@ export default function SignupPage() {
           <p className="text-gray-500 mt-2">Create your account</p>
         </div>
 
+        {/* Single error */}
         {error && (
           <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
             {error}
+          </div>
+        )}
+
+        {/* Validation errors list */}
+        {validationErrors.length > 0 && (
+          <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
+            <ul className="list-disc list-inside space-y-1">
+              {validationErrors.map((msg, idx) => (
+                <li key={idx}>{msg}</li>
+              ))}
+            </ul>
           </div>
         )}
 

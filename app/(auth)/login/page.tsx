@@ -2,7 +2,6 @@
  * ============================================================
  * Login Page — POST /auth/login
  * ============================================================
- * Thin page: delegates to auth module view
  */
 
 'use client';
@@ -14,6 +13,7 @@ import { authApi } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth.store';
 import { ROLE_DASHBOARD_MAP } from '@/config/navigation';
 import { ROUTES } from '@/config/routes';
+import { getApiErrorMessage } from '@/lib/utils/error';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -30,7 +30,7 @@ export default function LoginPage() {
     setError(null);
 
     try {
-      const data = await authApi.login({ phone, password });
+      const data = await authApi.login({ phone: phone.trim(), password: password.trim() });
 
       // Store in Zustand (persisted to localStorage)
       login(data.user, data.access_token, data.refresh_token);
@@ -39,7 +39,7 @@ export default function LoginPage() {
       const redirectTo = ROLE_DASHBOARD_MAP[data.user.role] || '/';
       router.push(redirectTo);
     } catch (err: any) {
-      setError(err.message || 'Login failed. Please check your credentials.');
+      setError(getApiErrorMessage(err));
     } finally {
       setLoading(false);
     }
