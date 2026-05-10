@@ -3,14 +3,15 @@
 import React from 'react';
 import Link from 'next/link';
 import { ROUTES } from '@/config/routes';
-import type { Product } from '@/lib/api';
+import type { Product } from '@/types/product.types';
 
 export const ProductCard = ({ product }: { product: Product }) => {
+  const firstImage = product.images?.[0] as any;
   const imageBase64 =
-    product.images && product.images.length > 0
-      ? `data:image/png;base64,${Buffer.from(
-          product.images[0].image_data.data,
-        ).toString('base64')}`
+    firstImage?.image_url
+      ? firstImage.image_url
+      : firstImage?.image_data
+      ? `data:image/png;base64,${Buffer.from(firstImage.image_data.data).toString('base64')}`
       : '/placeholder.png';
 
   return (

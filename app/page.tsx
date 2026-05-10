@@ -7,10 +7,11 @@
 import { productApi } from '@/lib/api';
 import { StorefrontShell } from '@/components/layouts/StorefrontShell';
 import { ProductCard } from '@/modules/products/components/ProductCard';
+import type { Product } from '@/types/product.types';
 
 export default async function HomePage() {
   const data = await productApi.getAll();
-  const products = Array.isArray(data) ? data : data.data;
+  const products: Product[] = Array.isArray(data) ? data : (data.data || []);
 
   return (
     <StorefrontShell>

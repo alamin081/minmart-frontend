@@ -1,79 +1,29 @@
 /**
- * ============================================================
- * Order API — Create, Track, Cancel, Admin Status Updates
- * ============================================================
- * Order State Machine:
- * PENDING → CONFIRMED → PROCESSING → OUT_FOR_DELIVERY → DELIVERED
- *                                                      → CANCELLED
- * ============================================================
+ * Orders API
  */
-
 import apiClient from './client';
-
-// ──────────────────────────────────────────────
-// Types
-// ──────────────────────────────────────────────
-
-export type OrderStatus =
-  | 'PENDING'
-  | 'CONFIRMED'
-  | 'PROCESSING'
-  | 'OUT_FOR_DELIVERY'
-  | 'DELIVERED'
-  | 'CANCELLED';
-
-export interface OrderItem {
-  productId: number;
-  quantity: number;
-  price?: number;
-}
-
-export interface CreateOrderRequest {
-  items: OrderItem[];
-  shippingAddressId?: number;
-  paymentMethod?: string;
-  notes?: string;
-}
-
-export interface Order {
-  id: number;
-  userId: number;
-  status: OrderStatus;
-  totalAmount: number;
-  items: OrderItem[];
-  shippingAddress?: unknown;
-  payment?: unknown;
-  createdAt: string;
-  updatedAt: string;
-}
-
-// ──────────────────────────────────────────────
-// API Functions
-// ──────────────────────────────────────────────
+import type { Order, UpdateOrderStatusRequest, CancelOrderRequest } from '@/types/order.types';
+import type { PaginationQuery } from '@/types/api.types';
 
 export const orderApi = {
-  async create(data: CreateOrderRequest): Promise<Order> {
-    const res = await apiClient.post('/orders', data);
-    return res.data;
+  async getAll(params?: PaginationQuery & { status?: string }) {
+    const res = await apiClient.get('/orders', { params });
+    const d = res.data;
+    return { data: d.data || d, meta: d.meta };
   },
 
-  async getMyOrders(): Promise<Order[]> {
-    const res = await apiClient.get('/orders/my');
-    return res.data;
-  },
-
-  async getById(id: string | number): Promise<Order> {
+  async getById(id: number): Promise<Order> {
     const res = await apiClient.get(`/orders/${id}`);
-    return res.data;
+    return res.data.data || res.data;
   },
 
-  async updateStatus(id: string | number, status: OrderStatus): Promise<Order> {
-    const res = await apiClient.patch(`/orders/${id}/status`, { status });
-    return res.data;
+  async updateStatus(id: number, data: UpdateOrderStatusRequest) {
+    const res = await apiClient.patch(`/orders/${id}/status`, data);
+    return res.data.data || res.data;
   },
 
-  async cancel(id: string | number): Promise<Order> {
-    const res = await apiClient.post(`/orders/${id}/cancel`);
-    return res.data;
+  async cancel(id: number, data?: CancelOrderRequest) {
+    const res = await apiClient.post(`/orders/${id}/cancel`, data || {});
+    return res.data.data || res.data;
   },
 };

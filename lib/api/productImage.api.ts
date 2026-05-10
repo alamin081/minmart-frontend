@@ -1,0 +1,25 @@
+/**
+ * Product Images API — Upload, list, delete
+ */
+import apiClient from './client';
+
+export const productImageApi = {
+  async getByProduct(productId: number) {
+    const res = await apiClient.get(`/product-images/${productId}`);
+    return res.data.data || res.data;
+  },
+
+  async upload(productId: number, file: File) {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await apiClient.post(`/product-images/${productId}`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return res.data.data || res.data;
+  },
+
+  async delete(id: number) {
+    const res = await apiClient.delete(`/product-images/${id}`);
+    return res.data.data || res.data;
+  },
+};

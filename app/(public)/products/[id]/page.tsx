@@ -7,16 +7,16 @@ interface ProductDetailsPageProps {
 
 export default async function ProductDetailsPage({ params }: ProductDetailsPageProps) {
   const { id } = await params;
-  const product = await productApi.getById(id);
+  const product = await productApi.getById(Number(id));
 
   if (!product) {
     notFound();
   }
 
   const imageBase64 =
-    product.images?.length > 0
+    product.images && product.images.length > 0 && (product.images[0] as any).image_data
       ? `data:image/png;base64,${Buffer.from(
-          product.images[0].image_data.data
+          (product.images[0] as any).image_data.data
         ).toString('base64')}`
       : '/placeholder.png';
 

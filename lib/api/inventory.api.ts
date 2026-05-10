@@ -1,55 +1,22 @@
 /**
- * ============================================================
- * Inventory API — Stock Management
- * ============================================================
+ * Inventory API
  */
-
 import apiClient from './client';
-
-// ──────────────────────────────────────────────
-// Types
-// ──────────────────────────────────────────────
-
-export interface Inventory {
-  id: number;
-  productId: number;
-  storeId?: number;
-  quantity: number;
-  reservedQuantity: number;
-  availableQuantity: number;
-  lowStockThreshold: number;
-  updatedAt: string;
-}
-
-export interface CreateInventoryRequest {
-  productId: number;
-  storeId?: number;
-  quantity: number;
-  lowStockThreshold?: number;
-}
-
-export interface UpdateInventoryRequest {
-  quantity?: number;
-  lowStockThreshold?: number;
-}
-
-// ──────────────────────────────────────────────
-// API Functions
-// ──────────────────────────────────────────────
+import type { Inventory, CreateInventoryRequest, UpdateInventoryRequest } from '@/types/product.types';
 
 export const inventoryApi = {
-  async getByProduct(productId: number | string): Promise<Inventory> {
+  async getByProduct(productId: number): Promise<Inventory[]> {
     const res = await apiClient.get(`/inventory/product/${productId}`);
-    return res.data;
+    return res.data.data || res.data;
   },
 
   async create(data: CreateInventoryRequest): Promise<Inventory> {
     const res = await apiClient.post('/inventory', data);
-    return res.data;
+    return res.data.data || res.data;
   },
 
-  async update(id: number | string, data: UpdateInventoryRequest): Promise<Inventory> {
+  async update(id: number, data: UpdateInventoryRequest): Promise<Inventory> {
     const res = await apiClient.patch(`/inventory/${id}`, data);
-    return res.data;
+    return res.data.data || res.data;
   },
 };

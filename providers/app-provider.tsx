@@ -6,6 +6,7 @@
 
 'use client';
 
+import { Toaster } from 'react-hot-toast';
 import { QueryProvider } from './query-provider';
 import { AuthProvider } from './auth-provider';
 
@@ -18,6 +19,7 @@ export function AppProvider({ children }: AppProviderProps) {
     <QueryProvider>
       <AuthProvider>
         {children}
+        <Toaster position="top-right" />
       </AuthProvider>
     </QueryProvider>
   );

@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { productApi, type CreateProductRequest } from '@/lib/api';
+import { productApi } from '@/lib/api';
+import type { CreateProductRequest } from '@/types/product.types';
 
-const INITIAL_FORM: CreateProductRequest & { image?: string } = {
+const INITIAL_FORM: CreateProductRequest & { image?: string; status?: string } = {
   name: '',
   description: '',
   price: 0,

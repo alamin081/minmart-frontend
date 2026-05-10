@@ -1,9 +1,10 @@
 import { productApi } from '@/lib/api';
 import { ProductCard } from '@/modules/products/components/ProductCard';
+import type { Product } from '@/types/product.types';
 
 export default async function ProductsPage() {
   const data = await productApi.getAll();
-  const products = Array.isArray(data) ? data : data.data;
+  const products: Product[] = Array.isArray(data) ? data : (data.data || []);
 
   return (
     <div className="p-6 max-w-7xl mx-auto">

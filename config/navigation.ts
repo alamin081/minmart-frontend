@@ -1,7 +1,5 @@
 /**
- * ============================================================
  * Navigation Configuration — Role-based sidebar navigation
- * ============================================================
  */
 
 import { ROUTES } from './routes';
@@ -11,7 +9,6 @@ export interface NavItem {
   href: string;
   label: string;
   icon: string;
-  badge?: string;
 }
 
 export interface NavGroup {
@@ -19,10 +16,7 @@ export interface NavGroup {
   items: NavItem[];
 }
 
-// ──────────────────────────────────────────────
-// Role → Dashboard Root Map
-// ──────────────────────────────────────────────
-
+// ── Role → Dashboard Root Map ──────────────────
 export const ROLE_DASHBOARD_MAP: Record<UserRole, string> = {
   SUPER_ADMIN: ROUTES.DASHBOARD.SUPER_ADMIN.ROOT,
   ADMIN: ROUTES.DASHBOARD.ADMIN.ROOT,
@@ -31,30 +25,50 @@ export const ROLE_DASHBOARD_MAP: Record<UserRole, string> = {
   USER: ROUTES.HOME,
 };
 
-// ──────────────────────────────────────────────
-// Role-based Navigation
-// ──────────────────────────────────────────────
-
+// ── Super Admin Navigation ─────────────────────
 const SUPER_ADMIN_NAV: NavGroup[] = [
   {
     title: 'Overview',
     items: [
-      { href: ROUTES.DASHBOARD.SUPER_ADMIN.ROOT, label: 'Dashboard', icon: '📊' },
-      { href: ROUTES.DASHBOARD.SUPER_ADMIN.ANALYTICS, label: 'Analytics', icon: '📈' },
+      { href: '/dashboard/super-admin', label: 'Dashboard', icon: '📊' },
+      { href: '/dashboard/super-admin/analytics', label: 'Analytics', icon: '📈' },
     ],
   },
   {
-    title: 'Management',
+    title: 'People',
     items: [
-      { href: ROUTES.DASHBOARD.SUPER_ADMIN.USERS, label: 'Users', icon: '👥' },
-      { href: ROUTES.DASHBOARD.SUPER_ADMIN.ADMINS, label: 'Admins', icon: '🛡️' },
-      { href: ROUTES.DASHBOARD.SUPER_ADMIN.AUDIT_LOGS, label: 'Audit Logs', icon: '📋' },
+      { href: '/dashboard/super-admin/users', label: 'Users', icon: '👥' },
+    ],
+  },
+  {
+    title: 'Catalog',
+    items: [
+      { href: '/dashboard/super-admin/products', label: 'Products', icon: '📦' },
+      { href: '/dashboard/super-admin/categories', label: 'Categories', icon: '🗂️' },
+      { href: '/dashboard/super-admin/inventory', label: 'Inventory', icon: '📊' },
+    ],
+  },
+  {
+    title: 'Sales',
+    items: [
+      { href: '/dashboard/super-admin/orders', label: 'Orders', icon: '📋' },
+      { href: '/dashboard/super-admin/payments', label: 'Payments', icon: '💳' },
+      { href: '/dashboard/super-admin/coupons', label: 'Coupons', icon: '🎟️' },
+    ],
+  },
+  {
+    title: 'Operations',
+    items: [
+      { href: '/dashboard/super-admin/deliveries', label: 'Deliveries', icon: '🚚' },
+      { href: '/dashboard/super-admin/reviews', label: 'Reviews', icon: '⭐' },
+      { href: '/dashboard/super-admin/notifications', label: 'Notifications', icon: '🔔' },
     ],
   },
   {
     title: 'System',
     items: [
-      { href: ROUTES.DASHBOARD.SUPER_ADMIN.SETTINGS, label: 'Settings', icon: '⚙️' },
+      { href: '/dashboard/super-admin/profile', label: 'Profile', icon: '👤' },
+      { href: '/dashboard/super-admin/settings', label: 'Settings', icon: '⚙️' },
     ],
   },
 ];
@@ -131,15 +145,10 @@ const DELIVERY_NAV: NavGroup[] = [
 
 export function getNavigation(role?: UserRole): NavGroup[] {
   switch (role) {
-    case 'SUPER_ADMIN':
-      return SUPER_ADMIN_NAV;
-    case 'ADMIN':
-      return ADMIN_NAV;
-    case 'MANAGER':
-      return MANAGER_NAV;
-    case 'DELIVERY_AGENT':
-      return DELIVERY_NAV;
-    default:
-      return [];
+    case 'SUPER_ADMIN': return SUPER_ADMIN_NAV;
+    case 'ADMIN': return ADMIN_NAV;
+    case 'MANAGER': return MANAGER_NAV;
+    case 'DELIVERY_AGENT': return DELIVERY_NAV;
+    default: return [];
   }
 }

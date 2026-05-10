@@ -1,50 +1,28 @@
 /**
- * ============================================================
- * Notification API — Read, Unread Count, Mark All
- * ============================================================
+ * Notifications API
  */
-
 import apiClient from './client';
-
-// ──────────────────────────────────────────────
-// Types
-// ──────────────────────────────────────────────
-
-export interface Notification {
-  id: number;
-  userId: number;
-  title: string;
-  message: string;
-  type: string;
-  isRead: boolean;
-  metadata?: Record<string, unknown>;
-  createdAt: string;
-}
-
-export interface UnreadCount {
-  count: number;
-}
-
-// ──────────────────────────────────────────────
-// API Functions
-// ──────────────────────────────────────────────
+import type { Notification } from '@/types/global.types';
 
 export const notificationApi = {
-  async getAll(): Promise<Notification[]> {
-    const res = await apiClient.get('/notifications');
-    return res.data;
+  async getAll(params?: { page?: number; limit?: number }) {
+    const res = await apiClient.get('/notifications', { params });
+    const d = res.data;
+    return { data: d.data || d, meta: d.meta };
   },
 
-  async getUnreadCount(): Promise<UnreadCount> {
+  async getUnreadCount(): Promise<number> {
     const res = await apiClient.get('/notifications/unread-count');
-    return res.data;
+    return res.data.data ?? res.data;
   },
 
-  async markAsRead(id: number | string): Promise<void> {
-    await apiClient.patch(`/notifications/${id}/read`);
+  async markRead(id: number) {
+    const res = await apiClient.patch(`/notifications/${id}/read`);
+    return res.data.data || res.data;
   },
 
-  async markAllAsRead(): Promise<void> {
-    await apiClient.patch('/notifications/read-all');
+  async markAllRead() {
+    const res = await apiClient.patch('/notifications/read-all');
+    return res.data.data || res.data;
   },
 };

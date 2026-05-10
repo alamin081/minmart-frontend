@@ -1,5 +1,5 @@
 /**
- * Products module types — delegates to centralized lib/api types
+ * Products module types — delegates to centralized types
  */
 
-export type { Product, ProductImage } from '@/lib/api';
+export type { Product, ProductImage } from '@/types/product.types';

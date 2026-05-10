@@ -3,4 +3,6 @@
  * This file re-exports from the API brain for module-level use.
  */
 
-export { productApi, type Product, type ProductImage, type ProductFilters, type CreateProductRequest, type PaginatedResponse } from '@/lib/api';
+export { productApi } from '@/lib/api';
+export type { Product, ProductImage, CreateProductRequest } from '@/types/product.types';
+export type { PaginatedResponse, PaginationQuery as ProductFilters } from '@/types/api.types';
