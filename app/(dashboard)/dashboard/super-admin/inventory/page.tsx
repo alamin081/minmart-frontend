@@ -37,7 +37,8 @@ export default function InventoryPage() {
   useEffect(() => { load(); }, [load]);
 
   const handleUpdateStock = async (product: Product) => {
-    if (!product.inventory) {
+    const inv = Array.isArray(product.inventory) ? product.inventory[0] : product.inventory;
+    if (!inv) {
       // Create inventory
       setSaving(true);
       try {
@@ -50,7 +51,7 @@ export default function InventoryPage() {
     } else {
       setSaving(true);
       try {
-        await inventoryApi.update(product.inventory.id, { stock: parseInt(stockValue) || 0 });
+        await inventoryApi.update(inv.id, { stock: parseInt(stockValue) || 0 });
         showToast.success('Stock updated');
         setEditId(null);
         load();
@@ -77,19 +78,21 @@ export default function InventoryPage() {
           </div>
         );
       }
+      const inv = Array.isArray(p.inventory) ? p.inventory[0] : p.inventory;
       return (
-        <button onClick={() => { setEditId(p.id); setStockValue(String(p.inventory?.stock ?? 0)); }}
-          className="font-medium text-blue-600 hover:underline">{p.inventory?.stock ?? '—'}</button>
+        <button onClick={() => { setEditId(p.id); setStockValue(String(inv?.stock ?? 0)); }}
+          className="font-medium text-blue-600 hover:underline">{inv?.stock ?? '—'}</button>
       );
     }},
-    { key: 'reserved', label: 'Reserved', render: (p: Product) => p.inventory?.reserved_stock ?? '—' },
+    { key: 'reserved', label: 'Reserved', render: (p: Product) => { const inv = Array.isArray(p.inventory) ? p.inventory[0] : p.inventory; return inv?.reserved_stock ?? '—'; } },
     { key: 'available', label: 'Available', render: (p: Product) => {
-      if (!p.inventory) return '—';
-      const avail = p.inventory.stock - p.inventory.reserved_stock;
-      return <span className={`font-bold ${avail <= (p.inventory.low_stock_threshold || 10) ? 'text-red-600' : 'text-green-600'}`}>{avail}</span>;
+      const inv = Array.isArray(p.inventory) ? p.inventory[0] : p.inventory;
+      if (!inv) return '—';
+      const avail = inv.stock - inv.reserved_stock;
+      return <span className={`font-bold ${avail <= (inv.low_stock_threshold || 10) ? 'text-red-600' : 'text-green-600'}`}>{avail}</span>;
     }},
-    { key: 'threshold', label: 'Threshold', render: (p: Product) => p.inventory?.low_stock_threshold ?? '—' },
-    { key: 'inv_status', label: 'Status', render: (p: Product) => p.inventory ? <StatusBadge status={p.inventory.status} /> : <span className="text-gray-400">—</span> },
+    { key: 'threshold', label: 'Threshold', render: (p: Product) => { const inv = Array.isArray(p.inventory) ? p.inventory[0] : p.inventory; return inv?.low_stock_threshold ?? '—'; } },
+    { key: 'inv_status', label: 'Status', render: (p: Product) => { const inv = Array.isArray(p.inventory) ? p.inventory[0] : p.inventory; return inv ? <StatusBadge status={inv.status} /> : <span className="text-gray-400">—</span>; } },
   ];
 
   return (
