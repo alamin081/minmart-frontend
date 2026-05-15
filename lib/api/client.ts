@@ -175,15 +175,31 @@ apiClient.interceptors.response.use(
 
 function normalizeError(error: AxiosError | Error): ApiError {
   if (axios.isAxiosError(error)) {
+    const status = error.response?.status || 500;
     const responseData = error.response?.data as Record<string, unknown> | undefined;
-    return {
-      message:
-        (responseData?.message as string) ||
-        error.message ||
-        'An unexpected error occurred',
-      status: error.response?.status || 500,
-      data: responseData,
-    };
+
+    // Log error in dev for debugging
+    if (env.IS_DEV) {
+      console.error(
+        `❌ [API] ${error.config?.method?.toUpperCase()} ${error.config?.url} → ${status}`,
+        responseData,
+      );
+    }
+
+    // Extract message — handle string, array, and nested formats
+    let message: string;
+    if (status === 401) {
+      message = 'Your session expired. Please log in again.';
+    } else if (Array.isArray(responseData?.message)) {
+      // NestJS validation pipe returns message as string[]
+      message = (responseData!.message as string[]).join('. ');
+    } else if (typeof responseData?.message === 'string') {
+      message = responseData!.message;
+    } else {
+      message = error.message || 'An unexpected error occurred';
+    }
+
+    return { message, status, data: responseData };
   }
   return {
     message: error.message || 'Unknown error',

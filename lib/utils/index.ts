@@ -70,3 +70,7 @@ export function productImageToBase64(imageData: { type: string; data: number[] }
 // Error utilities
 export { getApiErrorMessage, getApiValidationErrors } from './error';
 export type { ParsedApiError } from './error';
+
+// Payload utilities
+export { buildProductPayload, validateProductForm, removeUndefined } from './payload';
+export type { ProductFormValues, VariantFormValues, ValidationError } from './payload';

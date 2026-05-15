@@ -17,3 +17,4 @@ export { reviewApi } from './review.api';
 export { notificationApi } from './notification.api';
 export { analyticsApi } from './analytics.api';
 export { productImageApi } from './productImage.api';
+export { variantApi } from './variant.api';

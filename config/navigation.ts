@@ -78,6 +78,9 @@ const ADMIN_NAV: NavGroup[] = [
     title: 'Overview',
     items: [
       { href: ROUTES.DASHBOARD.ADMIN.ROOT, label: 'Dashboard', icon: '📊' },
+      { href: '/dashboard/admin/analytics', label: 'Analytics', icon: '📈' },
+      { href: '/dashboard/admin/search', label: 'Search', icon: '🔍' },
+      { href: '/dashboard/admin/alerts', label: 'Alerts', icon: '🔔' },
     ],
   },
   {
@@ -86,6 +89,15 @@ const ADMIN_NAV: NavGroup[] = [
       { href: ROUTES.DASHBOARD.ADMIN.PRODUCTS, label: 'Products', icon: '📦' },
       { href: ROUTES.DASHBOARD.ADMIN.CATEGORIES, label: 'Categories', icon: '🗂️' },
       { href: ROUTES.DASHBOARD.ADMIN.INVENTORY, label: 'Inventory', icon: '📊' },
+    ],
+  },
+  {
+    title: 'Procurement',
+    items: [
+      { href: '/dashboard/admin/procurement', label: 'Overview', icon: '🏭' },
+      { href: '/dashboard/admin/procurement/suppliers', label: 'Suppliers', icon: '👥' },
+      { href: '/dashboard/admin/procurement/purchase-orders', label: 'Purchase Orders', icon: '📋' },
+      { href: '/dashboard/admin/procurement/batches', label: 'Batches & Expiry', icon: '📅' },
     ],
   },
   {
@@ -98,8 +110,11 @@ const ADMIN_NAV: NavGroup[] = [
     ],
   },
   {
-    title: 'Analytics',
+    title: 'System',
     items: [
+      { href: '/dashboard/admin/audit-logs', label: 'Audit Logs', icon: '🛡️' },
+      { href: '/dashboard/admin/exports', label: 'Export Center', icon: '📥' },
+      { href: '/dashboard/admin/saved-views', label: 'Saved Views', icon: '🔖' },
       { href: ROUTES.DASHBOARD.ADMIN.REPORTS, label: 'Reports', icon: '📈' },
       { href: ROUTES.DASHBOARD.ADMIN.NOTIFICATIONS, label: 'Notifications', icon: '🔔' },
     ],

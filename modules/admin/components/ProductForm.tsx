@@ -7,11 +7,7 @@ import type { CreateProductRequest } from '@/types/product.types';
 const INITIAL_FORM: CreateProductRequest & { image?: string; status?: string } = {
   name: '',
   description: '',
-  price: 0,
-  discount_price: undefined,
-  sku: '',
   category_id: 1,
-  weight: undefined,
   status: 'ACTIVE',
   image: undefined,
 };
@@ -65,11 +61,7 @@ export function ProductForm() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <Input label="Product Name" name="name" value={form.name} onChange={handleChange} required />
-        <Input label="SKU" name="sku" value={form.sku} onChange={handleChange} required />
-        <Input label="Price" name="price" type="number" value={form.price} onChange={handleChange} required />
-        <Input label="Discount Price" name="discount_price" type="number" value={form.discount_price || ''} onChange={handleChange} />
         <Input label="Category ID" name="category_id" type="number" value={form.category_id} onChange={handleChange} required />
-        <Input label="Weight (kg)" name="weight" type="number" value={form.weight || ''} onChange={handleChange} />
       </div>
 
       <div>

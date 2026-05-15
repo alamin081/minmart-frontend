@@ -1,21 +1,26 @@
+/**
+ * Admin Categories Page — Tree view with CRUD
+ * Uses React Query hooks for consistency
+ */
 'use client';
 
-import { useState, useEffect } from 'react';
-import { categoryApi } from '@/lib/api/category.api';
+import { useState } from 'react';
+import { useCategoryTree, useCreateCategory, useUpdateCategory, useDeleteCategory } from '@/modules/catalog/hooks';
 import type { Category, CreateCategoryRequest } from '@/types/product.types';
-import { Plus, Edit, Trash2, FolderTree, X, Save, ChevronRight, ChevronDown, Folder, FolderOpen, ToggleLeft, ToggleRight } from 'lucide-react';
+import { Plus, Edit, Trash2, FolderTree, X, Save, ChevronRight, ChevronDown, Folder, FolderOpen, ToggleLeft, ToggleRight, Loader2 } from 'lucide-react';
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import toast from 'react-hot-toast';
 
-// ─── Category Row ────────────────────────────────────────
-function CategoryRow({ cat, level, onEdit, onDelete, allCategories }: {
-  cat: Category; level: number; onEdit: (c: Category) => void; onDelete: (c: Category) => void; allCategories: Category[];
+// ─── Category Row (recursive tree) ──────────────────
+function CategoryRow({ cat, level, onEdit, onDelete }: {
+  cat: Category; level: number; onEdit: (c: Category) => void; onDelete: (c: Category) => void;
 }) {
   const [expanded, setExpanded] = useState(true);
   const hasChildren = cat.children && cat.children.length > 0;
 
   return (
     <>
-      <tr className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
+      <tr className="border-b border-gray-50 hover:bg-emerald-50/30 transition-colors">
         <td className="px-5 py-3.5">
           <div className="flex items-center gap-2" style={{ paddingLeft: level * 24 }}>
             <button onClick={() => setExpanded(!expanded)}
@@ -46,55 +51,48 @@ function CategoryRow({ cat, level, onEdit, onDelete, allCategories }: {
         </td>
       </tr>
       {expanded && hasChildren && cat.children!.map((child) => (
-        <CategoryRow key={child.id} cat={child} level={level + 1} onEdit={onEdit} onDelete={onDelete} allCategories={allCategories} />
+        <CategoryRow key={child.id} cat={child} level={level + 1} onEdit={onEdit} onDelete={onDelete} />
       ))}
     </>
   );
 }
 
-// ─── Create/Edit Modal ───────────────────────────────────
+// ─── Create/Edit Modal ──────────────────────────────
 function CategoryModal({ category, categories, onClose, onSaved }: {
   category: Category | null; categories: Category[]; onClose: () => void; onSaved: () => void;
 }) {
   const isEdit = !!category;
+  const createMut = useCreateCategory();
+  const updateMut = useUpdateCategory();
+
   const [form, setForm] = useState<CreateCategoryRequest>({
     name: category?.name || '', slug: category?.slug || '', description: category?.description || '',
     image_url: category?.image_url || '', parent_id: category?.parent_id || undefined,
     sort_order: category?.sort_order || 0, is_active: category?.is_active ?? true,
   });
-  const [saving, setSaving] = useState(false);
 
-  const updateField = (key: string, value: unknown) => setForm((p) => ({ ...p, [key]: value }));
-
+  const update = (key: string, value: unknown) => setForm((p) => ({ ...p, [key]: value }));
   const autoSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
   const handleNameChange = (name: string) => {
-    updateField('name', name);
-    if (!isEdit || !form.slug) updateField('slug', autoSlug(name));
+    update('name', name);
+    if (!isEdit || !form.slug) update('slug', autoSlug(name));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim()) { toast.error('Name is required'); return; }
-    setSaving(true);
-    try {
-      const payload = { ...form };
-      if (!payload.slug) payload.slug = autoSlug(payload.name);
-      if (!payload.parent_id) delete payload.parent_id;
-      if (!payload.description) delete payload.description;
-      if (!payload.image_url) delete payload.image_url;
+    const payload = { ...form };
+    if (!payload.slug) payload.slug = autoSlug(payload.name);
+    if (!payload.parent_id) delete payload.parent_id;
+    if (!payload.description) delete payload.description;
+    if (!payload.image_url) delete payload.image_url;
 
-      if (isEdit) {
-        await categoryApi.update(category!.id, payload);
-        toast.success('Category updated');
-      } else {
-        await categoryApi.create(payload);
-        toast.success('Category created');
-      }
-      onSaved();
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to save');
-    } finally { setSaving(false); }
+    if (isEdit) {
+      updateMut.mutate({ id: category!.id, data: payload }, { onSuccess: onSaved });
+    } else {
+      createMut.mutate(payload, { onSuccess: onSaved });
+    }
   };
 
   const flatCats = (cats: Category[], level = 0): { id: number; name: string; level: number }[] => {
@@ -108,56 +106,55 @@ function CategoryModal({ category, categories, onClose, onSaved }: {
     return r;
   };
 
+  const saving = createMut.isPending || updateMut.isPending;
+  const inputCls = "w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm text-gray-900 focus:outline-none focus:border-emerald-300 focus:ring-2 focus:ring-emerald-100 transition-all placeholder:text-gray-300";
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" onClick={onClose}>
       <div className="bg-white rounded-2xl w-full max-w-lg mx-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-emerald-50 to-white rounded-t-2xl">
           <h2 className="text-lg font-bold text-gray-800">{isEdit ? 'Edit Category' : 'Create Category'}</h2>
           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-gray-100"><X size={18} /></button>
         </div>
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Name <span className="text-red-500">*</span></label>
-            <input value={form.name} onChange={(e) => handleNameChange(e.target.value)} placeholder="Category name"
-              className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-emerald-300 focus:ring-2 focus:ring-emerald-100" />
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Name <span className="text-red-500">*</span></label>
+            <input value={form.name} onChange={(e) => handleNameChange(e.target.value)} placeholder="Category name" className={inputCls} />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Slug</label>
-            <input value={form.slug || ''} onChange={(e) => updateField('slug', e.target.value)} placeholder="auto-generated"
-              className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-mono focus:outline-none focus:border-emerald-300 focus:ring-2 focus:ring-emerald-100" />
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Slug</label>
+            <input value={form.slug || ''} onChange={(e) => update('slug', e.target.value)} placeholder="auto-generated" className={inputCls + ' font-mono'} />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Parent Category</label>
-            <select value={form.parent_id || ''} onChange={(e) => updateField('parent_id', e.target.value ? Number(e.target.value) : undefined)}
-              className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-emerald-300">
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Parent Category</label>
+            <select value={form.parent_id || ''} onChange={(e) => update('parent_id', e.target.value ? Number(e.target.value) : undefined)} className={inputCls}>
               <option value="">None (Root Category)</option>
               {flatCats(categories).map((c) => <option key={c.id} value={c.id}>{'—'.repeat(c.level)} {c.name}</option>)}
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-            <textarea value={form.description || ''} onChange={(e) => updateField('description', e.target.value)} rows={2} placeholder="Optional description"
-              className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-emerald-300 resize-none" />
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Description</label>
+            <textarea value={form.description || ''} onChange={(e) => update('description', e.target.value)} rows={2} placeholder="Optional description" className={inputCls + ' resize-none'} />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Sort Order</label>
-              <input type="number" value={form.sort_order || 0} onChange={(e) => updateField('sort_order', Number(e.target.value))}
-                className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-emerald-300" />
+              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Sort Order</label>
+              <input type="number" value={form.sort_order || 0} onChange={(e) => update('sort_order', Number(e.target.value))} className={inputCls} />
             </div>
             <div className="flex items-end pb-1">
-              <button type="button" onClick={() => updateField('is_active', !form.is_active)}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${form.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'}`}>
+              <button type="button" onClick={() => update('is_active', !form.is_active)}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${form.is_active ? 'bg-emerald-50 text-emerald-700 border-2 border-emerald-200' : 'bg-gray-50 text-gray-500 border-2 border-gray-100'}`}>
                 {form.is_active ? <ToggleRight size={18} /> : <ToggleLeft size={18} />}
                 {form.is_active ? 'Active' : 'Inactive'}
               </button>
             </div>
           </div>
           <div className="flex justify-end gap-3 pt-3 border-t border-gray-100">
-            <button type="button" onClick={onClose} className="px-5 py-2.5 border border-gray-200 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50">Cancel</button>
+            <button type="button" onClick={onClose} className="px-5 py-2.5 border border-gray-200 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-50">Cancel</button>
             <button type="submit" disabled={saving}
-              className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 text-white rounded-xl text-sm font-semibold hover:bg-emerald-700 disabled:bg-gray-300 shadow-lg shadow-emerald-200">
-              <Save size={15} /> {saving ? 'Saving...' : isEdit ? 'Update' : 'Create'}
+              className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-emerald-500 text-white rounded-xl text-sm font-bold hover:from-emerald-700 hover:to-emerald-600 disabled:from-gray-300 disabled:to-gray-300 shadow-lg shadow-emerald-200 disabled:shadow-none transition-all">
+              {saving ? <Loader2 className="animate-spin" size={15} /> : <Save size={15} />}
+              {saving ? 'Saving...' : isEdit ? 'Update' : 'Create'}
             </button>
           </div>
         </form>
@@ -166,38 +163,25 @@ function CategoryModal({ category, categories, onClose, onSaved }: {
   );
 }
 
-// ─── Main Page ───────────────────────────────────────────
+// ─── Main Page ──────────────────────────────────────
 export default function AdminCategoriesPage() {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: categories, isLoading } = useCategoryTree();
+  const deleteMut = useDeleteCategory();
   const [modal, setModal] = useState<{ open: boolean; category: Category | null }>({ open: false, category: null });
+  const [deleteTarget, setDeleteTarget] = useState<Category | null>(null);
 
-  const fetchCategories = async () => {
-    setLoading(true);
-    try {
-      const data = await categoryApi.getTree();
-      setCategories(data || []);
-    } catch { /* ignored */ } finally { setLoading(false); }
-  };
+  const cats = categories || [];
+  const countAll = (c: Category[]): number => c.reduce((s, x) => s + 1 + countAll(x.children || []), 0);
 
-  useEffect(() => { fetchCategories(); }, []);
-
-  const handleDelete = async (cat: Category) => {
-    if (cat.children && cat.children.length > 0) {
+  const handleDelete = () => {
+    if (!deleteTarget) return;
+    if (deleteTarget.children && deleteTarget.children.length > 0) {
       toast.error('Cannot delete: category has subcategories');
+      setDeleteTarget(null);
       return;
     }
-    if (!confirm(`Delete "${cat.name}"? This cannot be undone.`)) return;
-    try {
-      await categoryApi.delete(cat.id);
-      toast.success('Category deleted');
-      fetchCategories();
-    } catch (err: any) {
-      toast.error(err?.message || 'Cannot delete category');
-    }
+    deleteMut.mutate(deleteTarget.id, { onSuccess: () => setDeleteTarget(null) });
   };
-
-  const countAll = (cats: Category[]): number => cats.reduce((s, c) => s + 1 + countAll(c.children || []), 0);
 
   return (
     <div className="space-y-6">
@@ -205,21 +189,24 @@ export default function AdminCategoriesPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-3">
-            <FolderTree className="text-emerald-600" size={28} /> Category Management
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-200">
+              <FolderTree className="text-white" size={22} />
+            </div>
+            Category Management
           </h1>
-          <p className="text-sm text-gray-500 mt-1">{countAll(categories)} categories total</p>
+          <p className="text-sm text-gray-400 mt-1 ml-[52px]">{countAll(cats)} categories · Nested tree structure</p>
         </div>
         <button onClick={() => setModal({ open: true, category: null })}
-          className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 text-white rounded-xl text-sm font-semibold hover:bg-emerald-700 transition-colors shadow-lg shadow-emerald-200">
+          className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-emerald-500 text-white rounded-xl text-sm font-bold hover:from-emerald-700 hover:to-emerald-600 transition-all shadow-lg shadow-emerald-200">
           <Plus size={18} /> Add Category
         </button>
       </div>
 
-      {/* Table */}
-      <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
+      {/* Tree Table */}
+      <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm">
         <table className="w-full">
           <thead>
-            <tr className="border-b border-gray-100">
+            <tr className="border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
               <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-5 py-4">Category</th>
               <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-5 py-4">Status</th>
               <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-5 py-4">Order</th>
@@ -228,7 +215,7 @@ export default function AdminCategoriesPage() {
             </tr>
           </thead>
           <tbody>
-            {loading ? (
+            {isLoading ? (
               Array.from({ length: 6 }).map((_, i) => (
                 <tr key={i} className="border-b border-gray-50 animate-pulse">
                   <td className="px-5 py-4"><div className="flex items-center gap-3"><div className="w-8 h-8 bg-gray-100 rounded-lg" /><div className="h-4 bg-gray-100 rounded w-28" /></div></td>
@@ -238,28 +225,41 @@ export default function AdminCategoriesPage() {
                   <td className="px-5 py-4"><div className="h-3 bg-gray-100 rounded w-16 ml-auto" /></td>
                 </tr>
               ))
-            ) : categories.length === 0 ? (
+            ) : cats.length === 0 ? (
               <tr><td colSpan={5} className="text-center py-16">
-                <div className="text-5xl mb-3">📂</div>
-                <p className="text-sm text-gray-500">No categories yet</p>
+                <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gray-50 flex items-center justify-center"><FolderTree className="text-gray-300" size={28} /></div>
+                <p className="text-sm font-semibold text-gray-500">No categories yet</p>
+                <p className="text-xs text-gray-400 mt-1">Create your first category to organize products</p>
               </td></tr>
             ) : (
-              categories.map((cat) => (
+              cats.map((cat) => (
                 <CategoryRow key={cat.id} cat={cat} level={0}
                   onEdit={(c) => setModal({ open: true, category: c })}
-                  onDelete={handleDelete} allCategories={categories} />
+                  onDelete={(c) => setDeleteTarget(c)} />
               ))
             )}
           </tbody>
         </table>
       </div>
 
-      {/* Modal */}
+      {/* Create/Edit Modal */}
       {modal.open && (
-        <CategoryModal category={modal.category} categories={categories}
+        <CategoryModal category={modal.category} categories={cats}
           onClose={() => setModal({ open: false, category: null })}
-          onSaved={() => { setModal({ open: false, category: null }); fetchCategories(); }} />
+          onSaved={() => setModal({ open: false, category: null })} />
       )}
+
+      {/* Delete Confirmation */}
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title="Delete Category"
+        message={`Are you sure you want to delete "${deleteTarget?.name}"? This cannot be undone.`}
+        confirmText="Delete"
+        variant="danger"
+        loading={deleteMut.isPending}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

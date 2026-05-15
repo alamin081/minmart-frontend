@@ -48,6 +48,7 @@ export interface Brand {
 export interface ProductVariant {
   id: number;
   product_id: number;
+  name: string; // e.g., "1 KG", "5 KG"
   sku: string;
   barcode?: string;
   price: number;
@@ -55,6 +56,7 @@ export interface ProductVariant {
   cost_price?: number;
   weight?: number;
   status: string;
+  is_active: boolean;
   is_default: boolean;
   sort_order: number;
   attribute_values?: ProductVariantAttributeValue[];
@@ -133,27 +135,33 @@ export interface Inventory {
 
 export interface CreateProductRequest {
   name: string;
+  slug?: string;
   description?: string;
-  price: number;
-  discount_price?: number;
-  sku: string;
   category_id?: number;
   brand_id?: number;
-  weight?: number;
-  cost_price?: number;
   is_featured?: boolean;
+  status?: string;
   meta_title?: string;
   meta_description?: string;
+  keywords?: string;
+  // Simple product fields (required when no variants)
+  sku?: string;
+  price?: number;
+  cost_price?: number;
+  barcode?: string;
+  // Variant product fields (when provided, root sku/price are omitted)
   variants?: CreateVariantRequest[];
 }
 
 export interface CreateVariantRequest {
+  name: string; // "1 KG", "5 KG", "25 KG"
   sku: string;
   barcode?: string;
   price: number;
   discount_price?: number;
   cost_price?: number;
   weight?: number;
+  is_default?: boolean;
   attribute_value_ids?: number[];
 }
 
