@@ -5,6 +5,8 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { productApi } from '@/lib/api/product.api';
 import { categoryApi } from '@/lib/api/category.api';
+import { getProductImageSrc } from '@/modules/catalog/hooks';
+import { ProductCard } from '@/modules/products/components/ProductCard';
 import type { Product, Category, ProductFilterQuery } from '@/types/product.types';
 import { getStockStatus, getAvailableStock, getDiscountPercent } from '@/types/product.types';
 import { Search, SlidersHorizontal, Grid3X3, List, Star, ChevronLeft, ChevronRight, X, ShoppingCart, Heart, Eye } from 'lucide-react';
@@ -21,89 +23,28 @@ function StockBadge({ status }: { status: string }) {
 }
 
 // ─── Star Rating ─────────────────────────────────────────
-function StarRating({ rating, count }: { rating: number; count: number }) {
+function StarRating({ rating, count }: { rating: any; count: number }) {
+  const r = Number(rating || 0);
   return (
     <div className="flex items-center gap-1">
       {[1, 2, 3, 4, 5].map((i) => (
-        <Star key={i} size={12} className={i <= Math.round(rating) ? 'fill-amber-400 text-amber-400' : 'text-gray-200'} />
+        <Star key={i} size={12} className={i <= Math.round(r) ? 'fill-amber-400 text-amber-400' : 'text-gray-200'} />
       ))}
       <span className="text-[11px] text-gray-400 ml-0.5">({count})</span>
     </div>
   );
 }
 
-// ─── Product Card ────────────────────────────────────────
-function ProductCard({ product }: { product: Product }) {
-  const stock = getStockStatus(product.inventory);
-  const discount = getDiscountPercent(product.price, product.discount_price ?? undefined);
-  const imgSrc = product.images?.[0]?.image_url || '/placeholder-product.png';
-
-  return (
-    <Link href={`/products/${product.id}`} className="group">
-      <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden transition-all duration-300 hover:shadow-xl hover:shadow-gray-200/60 hover:-translate-y-1">
-        {/* Image */}
-        <div className="relative aspect-square bg-gray-50 overflow-hidden">
-          <div className="w-full h-full flex items-center justify-center text-gray-300 text-5xl font-light">
-            📦
-          </div>
-          {/* Badges */}
-          <div className="absolute top-3 left-3 flex flex-col gap-1.5">
-            {discount > 0 && (
-              <span className="bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">-{discount}%</span>
-            )}
-            {product.is_featured && (
-              <span className="bg-gradient-to-r from-violet-500 to-purple-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">Featured</span>
-            )}
-          </div>
-          <div className="absolute top-3 right-3">
-            <StockBadge status={stock} />
-          </div>
-          {/* Hover Actions */}
-          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-all duration-300 flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100">
-            <button className="w-9 h-9 rounded-full bg-white shadow-lg flex items-center justify-center hover:bg-emerald-500 hover:text-white transition-colors" onClick={(e) => e.preventDefault()}>
-              <ShoppingCart size={15} />
-            </button>
-            <button className="w-9 h-9 rounded-full bg-white shadow-lg flex items-center justify-center hover:bg-rose-500 hover:text-white transition-colors" onClick={(e) => e.preventDefault()}>
-              <Heart size={15} />
-            </button>
-            <button className="w-9 h-9 rounded-full bg-white shadow-lg flex items-center justify-center hover:bg-blue-500 hover:text-white transition-colors">
-              <Eye size={15} />
-            </button>
-          </div>
-        </div>
-        {/* Info */}
-        <div className="p-4">
-          {product.category && (
-            <span className="text-[10px] font-medium text-emerald-600 uppercase tracking-wider">{product.category.name}</span>
-          )}
-          <h3 className="text-sm font-semibold text-gray-800 mt-1 line-clamp-2 group-hover:text-emerald-600 transition-colors">{product.name}</h3>
-          <StarRating rating={product.average_rating} count={product.total_reviews} />
-          <div className="flex items-baseline gap-2 mt-2">
-            {product.discount_price ? (
-              <>
-                <span className="text-lg font-bold text-emerald-600">৳{Number(product.discount_price).toLocaleString()}</span>
-                <span className="text-sm text-gray-400 line-through">৳{Number(product.price).toLocaleString()}</span>
-              </>
-            ) : (
-              <span className="text-lg font-bold text-gray-800">৳{Number(product.price).toLocaleString()}</span>
-            )}
-          </div>
-        </div>
-      </div>
-    </Link>
-  );
-}
-
 // ─── Skeleton Card ───────────────────────────────────────
 function SkeletonCard() {
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden animate-pulse">
+    <div className="bg-white rounded-xl border border-gray-100 overflow-hidden animate-pulse">
       <div className="aspect-square bg-gray-100" />
-      <div className="p-4 space-y-3">
+      <div className="p-3 space-y-3">
         <div className="h-3 bg-gray-100 rounded w-16" />
-        <div className="h-4 bg-gray-100 rounded w-3/4" />
+        <div className="h-3.5 bg-gray-100 rounded w-3/4" />
         <div className="h-3 bg-gray-100 rounded w-24" />
-        <div className="h-5 bg-gray-100 rounded w-20" />
+        <div className="h-4 bg-gray-100 rounded w-20" />
       </div>
     </div>
   );
@@ -313,7 +254,7 @@ export default function ProductsPage() {
           {/* Product Grid */}
           <div className="flex-1">
             {loading ? (
-              <div className={`grid gap-5 ${viewMode === 'grid' ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4' : 'grid-cols-1'}`}>
+              <div className={`grid gap-2 ${viewMode === 'grid' ? 'grid-cols-[repeat(auto-fill,minmax(120px,1fr))]' : 'grid-cols-1'}`}>
                 {Array.from({ length: 12 }).map((_, i) => <SkeletonCard key={i} />)}
               </div>
             ) : products.length === 0 ? (
@@ -328,7 +269,7 @@ export default function ProductsPage() {
                 )}
               </div>
             ) : (
-              <div className={`grid gap-5 ${viewMode === 'grid' ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4' : 'grid-cols-1'}`}>
+              <div className={`grid gap-2 ${viewMode === 'grid' ? 'grid-cols-[repeat(auto-fill,minmax(120px,1fr))]' : 'grid-cols-1'}`}>
                 {products.map((product) => <ProductCard key={product.id} product={product} />)}
               </div>
             )}

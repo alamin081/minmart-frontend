@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { productApi } from '@/lib/api/product.api';
 import { inventoryApi } from '@/lib/api/inventory.api';
+import { getProductImageSrc } from '@/modules/catalog/hooks';
 import type { Product, Inventory } from '@/types/product.types';
 import { getStockStatus, getAvailableStock, getDiscountPercent } from '@/types/product.types';
 import { Star, ShoppingCart, Heart, ChevronRight, Minus, Plus, Share2, Shield, Truck, RotateCcw, Package } from 'lucide-react';
@@ -69,8 +70,14 @@ export default function ProductDetailPage() {
 
   const stock = getStockStatus(inventory);
   const available = getAvailableStock(inventory);
-  const discount = getDiscountPercent(product.price, product.discount_price ?? undefined);
-  const effectivePrice = product.discount_price || product.price;
+  const discount = getDiscountPercent(Number(product.price), product.discount_price ? Number(product.discount_price) : undefined);
+  const effectivePrice = Number(product.discount_price || product.price);
+  const rating = Number(product.average_rating || 0);
+
+  // Get current image
+  const images = product.images || [];
+  const currentImage = images[selectedImageIdx];
+  const imageUrl = getProductImageSrc(currentImage);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -97,19 +104,30 @@ export default function ProductDetailPage() {
         <div className="flex flex-col lg:flex-row gap-10">
           {/* Image Gallery */}
           <div className="lg:w-1/2">
-            <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
-              <div className="aspect-square flex items-center justify-center bg-gray-50 text-8xl text-gray-200">
-                📦
+            <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm">
+              <div className="aspect-square flex items-center justify-center bg-gray-50">
+                {imageUrl ? (
+                  <img src={imageUrl} alt={product.name} className="w-full h-full object-cover" />
+                ) : (
+                  <div className="text-8xl text-gray-200">📦</div>
+                )}
               </div>
             </div>
             {/* Thumbnails */}
-            {product.images && product.images.length > 1 && (
-              <div className="flex gap-3 mt-4">
-                {product.images.map((img, i) => (
-                  <button key={img.id} onClick={() => setSelectedImageIdx(i)}
-                    className={`w-16 h-16 rounded-xl border-2 overflow-hidden flex items-center justify-center bg-gray-50 text-2xl
-                      ${i === selectedImageIdx ? 'border-emerald-500' : 'border-gray-100 hover:border-gray-300'}`}>
-                    📦
+            {images.length > 1 && (
+              <div className="flex gap-3 mt-4 overflow-x-auto pb-2">
+                {images.map((img, i) => (
+                  <button 
+                    key={img.id} 
+                    onClick={() => setSelectedImageIdx(i)}
+                    className={`w-20 h-20 rounded-xl border-2 overflow-hidden flex-shrink-0 transition-all
+                      ${i === selectedImageIdx ? 'border-emerald-500 ring-2 ring-emerald-100' : 'border-gray-100 hover:border-gray-300'}`}
+                  >
+                    <img 
+                      src={getProductImageSrc(img)} 
+                      alt="" 
+                      className="w-full h-full object-cover"
+                    />
                   </button>
                 ))}
               </div>
@@ -134,12 +152,12 @@ export default function ProductDetailPage() {
             <div className="flex items-center gap-3 mt-3">
               <div className="flex items-center gap-1">
                 {[1, 2, 3, 4, 5].map((i) => (
-                  <Star key={i} size={18} className={i <= Math.round(product.average_rating) ? 'fill-amber-400 text-amber-400' : 'text-gray-200'} />
+                  <Star key={i} size={18} className={i <= Math.round(rating) ? 'fill-amber-400 text-amber-400' : 'text-gray-200'} />
                 ))}
               </div>
-              <span className="text-sm text-gray-500">{product.average_rating.toFixed(1)} ({product.total_reviews} reviews)</span>
+              <span className="text-sm text-gray-500">{rating.toFixed(1)} ({product.total_reviews} reviews)</span>
               <span className="text-xs text-gray-300">|</span>
-              <span className="text-sm text-gray-500">SKU: {product.sku}</span>
+              <span className="text-sm text-gray-500 font-mono uppercase">SKU: {product.sku}</span>
             </div>
 
             {/* Price */}

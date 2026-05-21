@@ -15,7 +15,7 @@ export default async function HomePage() {
 
   return (
     <StorefrontShell>
-      <div className="p-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 max-w-7xl mx-auto">
+      <div className="p-3 grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-2 max-w-7xl mx-auto">
         {products.map(product => (
           <ProductCard key={product.id} product={product} />
         ))}

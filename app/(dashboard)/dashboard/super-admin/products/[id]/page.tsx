@@ -61,7 +61,7 @@ export default function ProductDetailPage() {
             <div><p className="text-sm text-gray-500">SKU</p><p className="font-medium text-gray-700">{product.sku}</p></div>
             <div><p className="text-sm text-gray-500">Category</p><p className="font-medium text-gray-700">{product.category?.name || '—'}</p></div>
             <div><p className="text-sm text-gray-500">Weight</p><p className="font-medium text-gray-700">{product.weight ? `${product.weight} kg` : '—'}</p></div>
-            <div><p className="text-sm text-gray-500">Rating</p><p className="font-medium text-gray-700">⭐ {product.average_rating?.toFixed(1)} ({product.total_reviews} reviews)</p></div>
+            <div><p className="text-sm text-gray-500">Rating</p><p className="font-medium text-gray-700">⭐ {Number(product.average_rating || 0).toFixed(1)} ({product.total_reviews} reviews)</p></div>
           </div>
         </div>
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">

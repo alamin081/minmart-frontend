@@ -70,16 +70,17 @@ export default function ProductsPage() {
         <p className="text-xs text-gray-500">SKU: {p.sku}</p>
       </div>
     )},
-    { key: 'price', label: 'Price', render: (p: Product) => (
-      <div>
-        <p className="font-medium">{fmt(p.price)}</p>
-        {p.discount_price && <p className="text-xs text-green-600">{fmt(p.discount_price)}</p>}
-      </div>
-    )},
+    {
+      key: 'price',
+      label: 'Price & Rating',
+      render: (p: Product) => (
+        <div className="flex flex-col">
+          <span className="font-semibold text-emerald-600">৳{Number(p.price).toLocaleString()}</span>
+          <span className="text-xs text-gray-400">⭐ {Number(p.average_rating || 0).toFixed(1)}</span>
+        </div>
+      ),
+    },
     { key: 'category', label: 'Category', render: (p: Product) => p.category?.name || '—' },
-    { key: 'rating', label: 'Rating', render: (p: Product) => (
-      <span className="text-sm">⭐ {p.average_rating?.toFixed(1) || '0.0'} ({p.total_reviews})</span>
-    )},
     { key: 'status', label: 'Status', render: (p: Product) => <StatusBadge status={p.status} /> },
     { key: 'is_featured', label: 'Featured', render: (p: Product) => p.is_featured ? '⭐' : '—' },
     { key: 'actions', label: 'Actions', render: (p: Product) => (
