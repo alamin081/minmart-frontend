@@ -19,3 +19,4 @@ export { analyticsApi } from './analytics.api';
 export { productImageApi } from './productImage.api';
 export { variantApi } from './variant.api';
 export { tagApi } from './tag.api';
+export { collectionApi } from './collection.api';
