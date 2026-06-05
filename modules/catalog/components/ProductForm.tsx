@@ -1,16 +1,19 @@
 /**
  * ProductForm — Create/Edit product with Simple or Variant mode
  * ============================================================
+ * Phase 2: Unit system (quantity + unit), compare_at_price, quick templates
+ *
  * - Simple Product: root-level SKU + Price (no variants)
- * - Variant Product: one or more variants, each with SKU + Price
+ * - Variant Product: one or more variants, each with SKU + Price + Unit
  *
  * Validation is conditional based on which mode the user selects.
  */
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Save, Loader2, Plus, Trash2, Package, Layers, AlertCircle } from 'lucide-react';
-import type { Product, CreateProductRequest } from '@/types/product.types';
+import { Save, Loader2, Plus, Trash2, Package, Layers, AlertCircle, Zap } from 'lucide-react';
+import type { Product, CreateProductRequest, UnitType } from '@/types/product.types';
+import { UNIT_LABELS, UNIT_GROUPS, INTEGER_ONLY_UNITS, getCompareDiscount } from '@/types/product.types';
 import {
   buildProductPayload,
   validateProductForm,
@@ -19,6 +22,7 @@ import {
   type ValidationError,
 } from '@/lib/utils/payload';
 import { useCategoryTree } from '../hooks/useCategories';
+import { QuickAddVariants } from '@/components/admin/products/QuickAddVariants';
 
 interface ProductFormProps {
   product?: Product | null;
@@ -48,6 +52,9 @@ const EMPTY_VARIANT: VariantFormValues = {
   barcode: '',
   weight: '',
   is_default: false,
+  quantity: '',
+  unit: '',
+  compare_at_price: '',
 };
 
 export function ProductForm({ product, onSubmit, loading }: ProductFormProps) {
@@ -61,6 +68,7 @@ export function ProductForm({ product, onSubmit, loading }: ProductFormProps) {
 
   const [mode, setMode] = useState<ProductMode>(initialMode);
   const [errors, setErrors] = useState<ValidationError[]>([]);
+  const [showQuickAdd, setShowQuickAdd] = useState(false);
 
   const [form, setForm] = useState<ProductFormValues>({
     name: '',
@@ -111,6 +119,9 @@ export function ProductForm({ product, onSubmit, loading }: ProductFormProps) {
               barcode: v.barcode || '',
               weight: v.weight ? String(v.weight) : '',
               is_default: v.is_default || false,
+              quantity: v.quantity != null ? String(v.quantity) : '',
+              unit: (v.unit || '') as UnitType | '',
+              compare_at_price: v.compare_at_price != null ? String(Number(v.compare_at_price)) : '',
             }))
           : [],
       });
@@ -149,14 +160,43 @@ export function ProductForm({ product, onSubmit, loading }: ProductFormProps) {
     setErrors((prev) => prev.filter((e) => !e.field.startsWith(`variants.${index}.`)));
   };
 
+  // ── Quick Add Templates ──
+  const handleQuickAdd = (templateVariants: Array<{ quantity: number; unit: UnitType }>) => {
+    const newVariants: VariantFormValues[] = templateVariants.map((tv, idx) => ({
+      name: `${tv.quantity} ${UNIT_LABELS[tv.unit]}`,
+      sku: '',
+      price: '',
+      cost_price: '',
+      barcode: '',
+      weight: '',
+      is_default: idx === 0, // First variant is default
+      quantity: String(tv.quantity),
+      unit: tv.unit,
+      compare_at_price: '',
+    }));
+    setForm((p) => ({
+      ...p,
+      variants: [...(p.variants || []), ...newVariants],
+    }));
+    setShowQuickAdd(false);
+  };
+
   // ── Submit ──
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
+    // Auto-generate variant names from quantity + unit if empty
+    const processedVariants = (mode === 'variant' ? form.variants : [])?.map((v) => {
+      if (!v.name?.trim() && v.quantity && v.unit) {
+        return { ...v, name: `${v.quantity} ${UNIT_LABELS[v.unit as UnitType] || v.unit}` };
+      }
+      return v;
+    });
+
     // Build form values based on mode
     const formValues: ProductFormValues = {
       ...form,
-      variants: mode === 'variant' ? form.variants : [],
+      variants: processedVariants || [],
     };
 
     // Validate
@@ -448,155 +488,273 @@ export function ProductForm({ product, onSubmit, loading }: ProductFormProps) {
                 Variants
               </h3>
               <p className="text-xs text-gray-400 mt-0.5">
-                Each variant is a sellable unit with its own SKU and price
+                Each variant is a sellable unit with its own SKU, price &amp; unit size
               </p>
             </div>
-            <button
-              type="button"
-              onClick={addVariant}
-              className="flex items-center gap-1.5 px-4 py-2 bg-violet-600 text-white rounded-lg text-xs font-bold hover:bg-violet-700 transition-colors shadow-sm"
-            >
-              <Plus size={14} />
-              Add Variant
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowQuickAdd(!showQuickAdd)}
+                className={`flex items-center gap-1.5 px-3 py-2 border rounded-lg text-xs font-bold transition-colors ${
+                  showQuickAdd
+                    ? 'bg-violet-100 text-violet-700 border-violet-200'
+                    : 'bg-white text-gray-500 border-gray-200 hover:border-violet-300 hover:text-violet-600'
+                }`}
+              >
+                <Zap size={12} /> Templates
+              </button>
+              <button
+                type="button"
+                onClick={addVariant}
+                className="flex items-center gap-1.5 px-4 py-2 bg-violet-600 text-white rounded-lg text-xs font-bold hover:bg-violet-700 transition-colors shadow-sm"
+              >
+                <Plus size={14} />
+                Add Variant
+              </button>
+            </div>
           </div>
           <div className="p-6 space-y-4">
+            {/* Quick Add Templates */}
+            {showQuickAdd && (
+              <QuickAddVariants onSelectTemplate={handleQuickAdd} />
+            )}
+
             {(!form.variants || form.variants.length === 0) && (
               <div className="text-center py-8 text-gray-400">
                 <Layers size={32} className="mx-auto mb-2 opacity-50" />
                 <p className="text-sm">No variants added yet</p>
-                <p className="text-xs mt-1">Click &quot;Add Variant&quot; to create one</p>
+                <p className="text-xs mt-1">Click &quot;Add Variant&quot; or use a template to get started</p>
               </div>
             )}
-            {form.variants?.map((variant, idx) => (
-              <div
-                key={idx}
-                className="border border-gray-100 rounded-xl p-5 bg-gray-50/30 space-y-4 relative group"
-              >
-                {/* Variant header */}
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-violet-600 uppercase tracking-wide">
-                    Variant #{idx + 1}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => removeVariant(idx)}
-                    className="p-1.5 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors opacity-0 group-hover:opacity-100"
-                    title="Remove variant"
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
+            {form.variants?.map((variant, idx) => {
+              const isIntUnit = variant.unit !== '' && INTEGER_ONLY_UNITS.includes(variant.unit as UnitType);
+              const vPrice = parseFloat(String(variant.price)) || 0;
+              const vCompare = parseFloat(String(variant.compare_at_price)) || 0;
+              const vDiscount = getCompareDiscount(vCompare, vPrice);
 
-                {/* Variant fields */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-600 mb-1">
-                      Name <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      value={variant.name}
-                      onChange={(e) => updateVariant(idx, 'name', e.target.value)}
-                      placeholder="e.g., 500 ml"
-                      className={
-                        fieldError(`variants.${idx}.name`)
-                          ? `${inputErr} !py-2.5 text-xs`
-                          : `${inputOk} !py-2.5 text-xs`
-                      }
-                    />
-                    {fieldError(`variants.${idx}.name`) && (
-                      <p className="text-xs text-red-500 mt-1">
-                        {fieldError(`variants.${idx}.name`)}
-                      </p>
-                    )}
+              return (
+                <div
+                  key={idx}
+                  className="border border-gray-100 rounded-xl p-5 bg-gray-50/30 space-y-4 relative group"
+                >
+                  {/* Variant header */}
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs font-bold text-violet-600 uppercase tracking-wide">
+                        Variant #{idx + 1}
+                      </span>
+                      {/* Unit preview badge */}
+                      {variant.quantity && variant.unit && (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-violet-100 text-violet-700">
+                          {variant.quantity} {UNIT_LABELS[variant.unit as UnitType] || variant.unit}
+                        </span>
+                      )}
+                      {/* Discount badge */}
+                      {vDiscount > 0 && (
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-red-50 text-red-600">
+                          {vDiscount}% OFF
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removeVariant(idx)}
+                      className="p-1.5 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors opacity-0 group-hover:opacity-100"
+                      title="Remove variant"
+                    >
+                      <Trash2 size={14} />
+                    </button>
                   </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-600 mb-1">
-                      SKU <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      value={variant.sku}
-                      onChange={(e) => updateVariant(idx, 'sku', e.target.value)}
-                      placeholder="e.g., FM500"
-                      className={
-                        fieldError(`variants.${idx}.sku`)
-                          ? `${inputErr} !py-2.5 text-xs`
-                          : `${inputOk} !py-2.5 text-xs`
-                      }
-                    />
-                    {fieldError(`variants.${idx}.sku`) && (
-                      <p className="text-xs text-red-500 mt-1">
-                        {fieldError(`variants.${idx}.sku`)}
-                      </p>
-                    )}
+
+                  {/* Row 1: Quantity + Unit + Name */}
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">
+                        Quantity <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="number"
+                        step={isIntUnit ? '1' : '0.001'}
+                        min="0"
+                        value={variant.quantity || ''}
+                        onChange={(e) => updateVariant(idx, 'quantity', e.target.value)}
+                        placeholder="e.g., 500"
+                        className={
+                          fieldError(`variants.${idx}.quantity`)
+                            ? `${inputErr} !py-2.5 text-xs`
+                            : `${inputOk} !py-2.5 text-xs`
+                        }
+                      />
+                      {fieldError(`variants.${idx}.quantity`) && (
+                        <p className="text-xs text-red-500 mt-1">
+                          {fieldError(`variants.${idx}.quantity`)}
+                        </p>
+                      )}
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">
+                        Unit <span className="text-red-500">*</span>
+                      </label>
+                      <select
+                        value={variant.unit || ''}
+                        onChange={(e) => {
+                          updateVariant(idx, 'unit', e.target.value);
+                          // Auto-update name
+                          if (variant.quantity && e.target.value) {
+                            const autoName = `${variant.quantity} ${UNIT_LABELS[e.target.value as UnitType] || e.target.value}`;
+                            if (!variant.name || variant.name === autoName || UNIT_LABELS[variant.unit as UnitType]) {
+                              updateVariant(idx, 'name', autoName);
+                            }
+                          }
+                        }}
+                        className={`${inputOk} !py-2.5 text-xs`}
+                      >
+                        <option value="" disabled>Unit</option>
+                        {UNIT_GROUPS.map((group) => (
+                          <optgroup key={group.label} label={group.label}>
+                            {group.units.map((u) => (
+                              <option key={u} value={u}>{UNIT_LABELS[u]}</option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="md:col-span-2">
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">
+                        Display Name <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        value={variant.name}
+                        onChange={(e) => updateVariant(idx, 'name', e.target.value)}
+                        placeholder="e.g., 500 ML or Family Pack"
+                        className={
+                          fieldError(`variants.${idx}.name`)
+                            ? `${inputErr} !py-2.5 text-xs`
+                            : `${inputOk} !py-2.5 text-xs`
+                        }
+                      />
+                      {fieldError(`variants.${idx}.name`) && (
+                        <p className="text-xs text-red-500 mt-1">
+                          {fieldError(`variants.${idx}.name`)}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-600 mb-1">
-                      Price (৳) <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={variant.price}
-                      onChange={(e) => updateVariant(idx, 'price', e.target.value)}
-                      placeholder="0.00"
-                      className={
-                        fieldError(`variants.${idx}.price`)
-                          ? `${inputErr} !py-2.5 text-xs`
-                          : `${inputOk} !py-2.5 text-xs`
-                      }
-                    />
-                    {fieldError(`variants.${idx}.price`) && (
-                      <p className="text-xs text-red-500 mt-1">
-                        {fieldError(`variants.${idx}.price`)}
-                      </p>
-                    )}
+
+                  {/* Row 2: SKU + Pricing */}
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">
+                        SKU <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        value={variant.sku}
+                        onChange={(e) => updateVariant(idx, 'sku', e.target.value)}
+                        placeholder="e.g., FM500"
+                        className={
+                          fieldError(`variants.${idx}.sku`)
+                            ? `${inputErr} !py-2.5 text-xs`
+                            : `${inputOk} !py-2.5 text-xs`
+                        }
+                      />
+                      {fieldError(`variants.${idx}.sku`) && (
+                        <p className="text-xs text-red-500 mt-1">
+                          {fieldError(`variants.${idx}.sku`)}
+                        </p>
+                      )}
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">
+                        MRP (৳)
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={variant.compare_at_price || ''}
+                        onChange={(e) => updateVariant(idx, 'compare_at_price', e.target.value)}
+                        placeholder="Original"
+                        className={
+                          fieldError(`variants.${idx}.compare_at_price`)
+                            ? `${inputErr} !py-2.5 text-xs`
+                            : `${inputOk} !py-2.5 text-xs`
+                        }
+                      />
+                      {fieldError(`variants.${idx}.compare_at_price`) && (
+                        <p className="text-xs text-red-500 mt-1">
+                          {fieldError(`variants.${idx}.compare_at_price`)}
+                        </p>
+                      )}
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">
+                        Price (৳) <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={variant.price}
+                        onChange={(e) => updateVariant(idx, 'price', e.target.value)}
+                        placeholder="Selling"
+                        className={
+                          fieldError(`variants.${idx}.price`)
+                            ? `${inputErr} !py-2.5 text-xs`
+                            : `${inputOk} !py-2.5 text-xs`
+                        }
+                      />
+                      {fieldError(`variants.${idx}.price`) && (
+                        <p className="text-xs text-red-500 mt-1">
+                          {fieldError(`variants.${idx}.price`)}
+                        </p>
+                      )}
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">
+                        Cost Price (৳)
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={variant.cost_price || ''}
+                        onChange={(e) => updateVariant(idx, 'cost_price', e.target.value)}
+                        placeholder="Optional"
+                        className={`${inputOk} !py-2.5 text-xs`}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Row 3: Barcode + Default toggle */}
+                  <div className="flex items-center gap-4">
+                    <div className="flex-1">
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">
+                        Barcode
+                      </label>
+                      <input
+                        value={variant.barcode || ''}
+                        onChange={(e) => updateVariant(idx, 'barcode', e.target.value)}
+                        placeholder="Optional"
+                        className={`${inputOk} !py-2.5 text-xs`}
+                      />
+                    </div>
+                    <div className="pt-5">
+                      <button
+                        type="button"
+                        onClick={() => updateVariant(idx, 'is_default', !variant.is_default)}
+                        className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all ${
+                          variant.is_default
+                            ? 'bg-violet-50 text-violet-700 border border-violet-200'
+                            : 'bg-gray-50 text-gray-400 border border-gray-100 hover:border-gray-200'
+                        }`}
+                      >
+                        <span>{variant.is_default ? '✅' : '⬜'}</span> Default
+                      </button>
+                    </div>
                   </div>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-600 mb-1">
-                      Cost Price (৳)
-                    </label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={variant.cost_price || ''}
-                      onChange={(e) => updateVariant(idx, 'cost_price', e.target.value)}
-                      placeholder="Optional"
-                      className={`${inputOk} !py-2.5 text-xs`}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-600 mb-1">
-                      Barcode
-                    </label>
-                    <input
-                      value={variant.barcode || ''}
-                      onChange={(e) => updateVariant(idx, 'barcode', e.target.value)}
-                      placeholder="Optional"
-                      className={`${inputOk} !py-2.5 text-xs`}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-600 mb-1">
-                      Weight (kg)
-                    </label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={variant.weight || ''}
-                      onChange={(e) => updateVariant(idx, 'weight', e.target.value)}
-                      placeholder="Optional"
-                      className={`${inputOk} !py-2.5 text-xs`}
-                    />
-                  </div>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

@@ -1,7 +1,124 @@
 /**
  * Product types matching backend entities (Enterprise v3)
+ * ============================================================
+ * Updated for Phase 2: Unit System + compare_at_price
  */
 import type { PaginationQuery } from './api.types';
+
+// ─── Unit System ─────────────────────────────────────────
+
+export enum UnitType {
+  // Weight
+  KG = 'kg',
+  GM = 'gm',
+  MG = 'mg',
+
+  // Volume
+  LTR = 'ltr',
+  ML = 'ml',
+
+  // Count
+  PC = 'pc',
+  DOZEN = 'dozen',
+  PAIR = 'pair',
+
+  // Packaging
+  PACK = 'pack',
+  BOX = 'box',
+  BAG = 'bag',
+  TRAY = 'tray',
+  CARTON = 'carton',
+
+  // Containers
+  BOTTLE = 'bottle',
+  CAN = 'can',
+  JAR = 'jar',
+  TUB = 'tub',
+
+  // Small Packaging
+  SACHET = 'sachet',
+  POUCH = 'pouch',
+  STRIP = 'strip',
+
+  // Grouping
+  BUNCH = 'bunch',
+  BUNDLE = 'bundle',
+  SET = 'set',
+}
+
+/** Human-readable display labels for each unit */
+export const UNIT_LABELS: Record<UnitType, string> = {
+  [UnitType.KG]: 'KG',
+  [UnitType.GM]: 'GM',
+  [UnitType.MG]: 'MG',
+  [UnitType.LTR]: 'Ltr',
+  [UnitType.ML]: 'ML',
+  [UnitType.PC]: 'Pcs',
+  [UnitType.DOZEN]: 'Dozen',
+  [UnitType.PAIR]: 'Pair',
+  [UnitType.PACK]: 'Pack',
+  [UnitType.BOX]: 'Box',
+  [UnitType.BAG]: 'Bag',
+  [UnitType.TRAY]: 'Tray',
+  [UnitType.CARTON]: 'Carton',
+  [UnitType.BOTTLE]: 'Bottle',
+  [UnitType.CAN]: 'Can',
+  [UnitType.JAR]: 'Jar',
+  [UnitType.TUB]: 'Tub',
+  [UnitType.SACHET]: 'Sachet',
+  [UnitType.POUCH]: 'Pouch',
+  [UnitType.STRIP]: 'Strip',
+  [UnitType.BUNCH]: 'Bunch',
+  [UnitType.BUNDLE]: 'Bundle',
+  [UnitType.SET]: 'Set',
+};
+
+/** Units that require integer quantities (no decimals allowed) */
+export const INTEGER_ONLY_UNITS: UnitType[] = [
+  UnitType.PC,
+  UnitType.DOZEN,
+  UnitType.PAIR,
+  UnitType.PACK,
+  UnitType.BOX,
+  UnitType.BAG,
+  UnitType.TRAY,
+  UnitType.CARTON,
+  UnitType.BOTTLE,
+  UnitType.CAN,
+  UnitType.JAR,
+  UnitType.TUB,
+  UnitType.SACHET,
+  UnitType.POUCH,
+  UnitType.STRIP,
+  UnitType.BUNCH,
+  UnitType.BUNDLE,
+  UnitType.SET,
+];
+
+/** Grouped unit options for select dropdowns */
+export const UNIT_GROUPS = [
+  {
+    label: 'Weight',
+    units: [UnitType.KG, UnitType.GM, UnitType.MG],
+  },
+  {
+    label: 'Volume',
+    units: [UnitType.LTR, UnitType.ML],
+  },
+  {
+    label: 'Count',
+    units: [UnitType.PC, UnitType.DOZEN, UnitType.PAIR],
+  },
+  {
+    label: 'Packaging',
+    units: [
+      UnitType.PACK, UnitType.BOX, UnitType.BAG, UnitType.TRAY, UnitType.CARTON,
+      UnitType.BOTTLE, UnitType.CAN, UnitType.JAR, UnitType.TUB,
+      UnitType.SACHET, UnitType.POUCH, UnitType.STRIP,
+      UnitType.BUNCH, UnitType.BUNDLE, UnitType.SET,
+    ],
+  },
+] as const;
 
 // ─── Core Product ────────────────────────────────────────
 
@@ -10,12 +127,17 @@ export interface Product {
   name: string;
   slug?: string;
   description?: string;
+  /** @deprecated Synced from default variant — read from variants instead */
   price: number;
+  /** @deprecated Synced from default variant */
   discount_price?: number;
+  /** @deprecated Synced from default variant */
   sku: string;
   category_id?: number;
   brand_id?: number;
+  /** @deprecated Synced from default variant */
   weight?: number;
+  /** @deprecated Synced from default variant */
   cost_price?: number;
   tax_id?: number;
   status: string;
@@ -48,18 +170,26 @@ export interface Brand {
 export interface ProductVariant {
   id: number;
   product_id: number;
-  name: string; // e.g., "1 KG", "5 KG"
+  name: string;
   sku: string;
   barcode?: string;
   price: number;
   discount_price?: number;
   cost_price?: number;
+  /** @deprecated Use quantity + unit instead */
   weight?: number;
+  // ─── Unit System (New) ─────────────────
+  quantity?: number;
+  unit?: UnitType;
+  compare_at_price?: number;
+  // ───────────────────────────────────────
   status: string;
   is_active: boolean;
   is_default: boolean;
   sort_order: number;
   attribute_values?: ProductVariantAttributeValue[];
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface ProductVariantAttributeValue {
@@ -154,14 +284,20 @@ export interface CreateProductRequest {
 }
 
 export interface CreateVariantRequest {
-  name: string; // "1 KG", "5 KG", "25 KG"
+  name: string;
   sku: string;
   barcode?: string;
   price: number;
   discount_price?: number;
   cost_price?: number;
   weight?: number;
+  // ─── Unit System (New) ─────────────────
+  quantity?: number;
+  unit?: UnitType;
+  compare_at_price?: number;
+  // ───────────────────────────────────────
   is_default?: boolean;
+  is_active?: boolean;
   attribute_value_ids?: number[];
 }
 
@@ -221,7 +357,39 @@ export function getAvailableStock(inv?: Inventory | Inventory[]): number {
   return Math.max(0, i.stock - i.reserved_stock);
 }
 
+/**
+ * Calculate discount percentage.
+ * Works with both old (price > discount_price) and new (compare_at_price > price) models.
+ */
 export function getDiscountPercent(price: number, discountPrice?: number): number {
   if (!discountPrice || discountPrice >= price) return 0;
   return Math.round(((price - discountPrice) / price) * 100);
+}
+
+/**
+ * Calculate discount from compare_at_price (MRP) to selling price.
+ * compare_at_price is the original/MRP, price is the selling price.
+ */
+export function getCompareDiscount(compareAtPrice?: number, sellingPrice?: number): number {
+  if (!compareAtPrice || !sellingPrice || compareAtPrice <= sellingPrice) return 0;
+  return Math.round(((compareAtPrice - sellingPrice) / compareAtPrice) * 100);
+}
+
+/**
+ * Format variant display string from quantity + unit.
+ * Falls back to variant name if quantity/unit not set.
+ */
+export function formatVariantUnit(variant: Pick<ProductVariant, 'quantity' | 'unit' | 'name'>): string {
+  if (variant.quantity && variant.unit) {
+    return `${variant.quantity} ${UNIT_LABELS[variant.unit] || variant.unit.toUpperCase()}`;
+  }
+  return variant.name || '—';
+}
+
+/**
+ * Get the default variant from a product, or the first variant.
+ */
+export function getDefaultVariant(product: Product): ProductVariant | undefined {
+  if (!product.variants || product.variants.length === 0) return undefined;
+  return product.variants.find((v) => v.is_default) || product.variants[0];
 }

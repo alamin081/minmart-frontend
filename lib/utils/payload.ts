@@ -8,10 +8,13 @@
  * Backend rules:
  * - If variants[] is provided with ≥1 item → root-level sku/price are OMITTED
  * - If variants[] is empty or absent → root-level sku and price are REQUIRED
+ *
+ * Phase 2: Added quantity, unit, compare_at_price support
  * ============================================================
  */
 
 import type { CreateProductRequest, CreateVariantRequest } from '@/types/product.types';
+import { UnitType, INTEGER_ONLY_UNITS } from '@/types/product.types';
 
 // ── Form value types (strings from inputs, converted to numbers in payload) ──
 
@@ -43,6 +46,11 @@ export interface VariantFormValues {
   barcode?: string;
   weight?: string | number;
   is_default?: boolean;
+  // ─── Unit System (New) ─────────────────
+  quantity?: string | number;
+  unit?: UnitType | '';
+  compare_at_price?: string | number;
+  // ───────────────────────────────────────
 }
 
 // ── Validation ───────────────────────────────────────────────
@@ -89,6 +97,35 @@ export function validateProductForm(values: ProductFormValues): ValidationError[
           message: `Variant #${i + 1}: Price must be greater than 0`,
         });
       }
+
+      // ─── Unit system validation ─────────────────────────────
+      const quantity = Number(v.quantity);
+      if (v.quantity !== undefined && v.quantity !== '' && !isNaN(quantity)) {
+        if (quantity <= 0) {
+          errors.push({
+            field: `variants.${i}.quantity`,
+            message: `Variant #${i + 1}: Quantity must be greater than 0`,
+          });
+        }
+        // Integer check for count/packaging units
+        if (v.unit && INTEGER_ONLY_UNITS.includes(v.unit as UnitType) && quantity % 1 !== 0) {
+          errors.push({
+            field: `variants.${i}.quantity`,
+            message: `Variant #${i + 1}: Quantity must be a whole number for ${v.unit}`,
+          });
+        }
+      }
+
+      // Compare at price validation
+      const comparePrice = Number(v.compare_at_price);
+      if (v.compare_at_price && !isNaN(comparePrice) && comparePrice > 0) {
+        if (!isNaN(price) && price > 0 && comparePrice < price) {
+          errors.push({
+            field: `variants.${i}.compare_at_price`,
+            message: `Variant #${i + 1}: MRP must be ≥ selling price`,
+          });
+        }
+      }
     });
   } else {
     // Simple product — require root-level sku and price
@@ -127,15 +164,32 @@ export function buildProductPayload(formValues: ProductFormValues): CreateProduc
 
   if (hasVariants) {
     // Variant product — do NOT send root-level sku/price
-    payload.variants = formValues.variants!.map((v) => ({
-      name: v.name.trim(),
-      sku: v.sku.trim(),
-      price: Number(v.price),
-      cost_price: v.cost_price ? Number(v.cost_price) : undefined,
-      barcode: v.barcode?.trim() || undefined,
-      weight: v.weight ? Number(v.weight) : undefined,
-      is_default: v.is_default || undefined,
-    }));
+    payload.variants = formValues.variants!.map((v) => {
+      const variant: CreateVariantRequest = {
+        name: v.name.trim(),
+        sku: v.sku.trim(),
+        price: Number(v.price),
+        cost_price: v.cost_price ? Number(v.cost_price) : undefined,
+        barcode: v.barcode?.trim() || undefined,
+        weight: v.weight ? Number(v.weight) : undefined,
+        is_default: v.is_default || undefined,
+      };
+
+      // ─── Unit system fields ─────────────────────────────
+      const qty = Number(v.quantity);
+      if (v.quantity !== undefined && v.quantity !== '' && !isNaN(qty) && qty > 0) {
+        variant.quantity = qty;
+      }
+      if (v.unit) {
+        variant.unit = v.unit as UnitType;
+      }
+      const cmp = Number(v.compare_at_price);
+      if (v.compare_at_price && !isNaN(cmp) && cmp > 0) {
+        variant.compare_at_price = cmp;
+      }
+
+      return variant;
+    });
   } else {
     // Simple product — include root-level sku/price
     payload.sku = formValues.sku?.trim();

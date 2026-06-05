@@ -1,6 +1,8 @@
 /**
  * Product Detail Page — Master view with Variants, Images, Details, SEO tabs
  * Product = metadata only | Variants = sellable units | Images = product-level
+ *
+ * Phase 2: Default variant info with unit display in summary card
  */
 'use client';
 
@@ -9,8 +11,10 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useProduct } from '@/modules/catalog/hooks';
 import { VariantTable, ProductImageManager } from '@/modules/catalog/components';
-import { useProductImages, getProductImageSrc } from '@/modules/catalog/hooks/useProductImages';
+import { useProductImages } from '@/modules/catalog/hooks/useProductImages';
 import { productImageApi } from '@/modules/catalog/api/productImage.api';
+import { getDefaultVariant, formatVariantUnit, getCompareDiscount } from '@/types/product.types';
+import { VariantDisplay } from '@/components/shared/VariantDisplay';
 import {
   ArrowLeft, Edit, Package, Tag, FolderTree, ImageIcon,
   Star, Clock, Loader2, AlertCircle,
@@ -50,6 +54,7 @@ export default function ProductDetailPage() {
 
   const imgList = (images || []) as any[];
   const primaryImage = imgList.find((i: any) => i.sort_order === 0) || imgList[0];
+  const defaultVariant = getDefaultVariant(product);
 
   const tabs: { key: Tab; label: string; icon: React.ReactNode; badge?: number }[] = [
     { key: 'variants', label: 'Variants', icon: <Tag size={15} />, badge: product.variants?.length },
@@ -132,6 +137,16 @@ export default function ProductDetailPage() {
             </div>
           </div>
         </div>
+
+        {/* Default Variant Info */}
+        {defaultVariant && (
+          <div className="mt-4 pt-4 border-t border-gray-100">
+            <div className="flex items-center gap-3">
+              <span className="text-xs text-gray-400 font-medium uppercase tracking-wide">Default Variant:</span>
+              <VariantDisplay variant={defaultVariant} size="md" />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Tabs */}
