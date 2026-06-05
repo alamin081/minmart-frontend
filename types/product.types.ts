@@ -155,6 +155,8 @@ export interface Product {
   images?: ProductImage[];
   inventory?: Inventory[];
   variants?: ProductVariant[];
+  /** Product tags (e.g., organic, new, bestseller) */
+  tags?: { id: number; tag: string; created_at: string }[];
 }
 
 export interface Brand {

@@ -23,6 +23,7 @@ import {
 } from '@/lib/utils/payload';
 import { useCategoryTree } from '../hooks/useCategories';
 import { QuickAddVariants } from '@/components/admin/products/QuickAddVariants';
+import { ProductTagsInput } from '@/components/admin/products/ProductTagsInput';
 
 interface ProductFormProps {
   product?: Product | null;
@@ -69,6 +70,7 @@ export function ProductForm({ product, onSubmit, loading }: ProductFormProps) {
   const [mode, setMode] = useState<ProductMode>(initialMode);
   const [errors, setErrors] = useState<ValidationError[]>([]);
   const [showQuickAdd, setShowQuickAdd] = useState(false);
+  const [productTags, setProductTags] = useState<string[]>([]);
 
   const [form, setForm] = useState<ProductFormValues>({
     name: '',
@@ -125,6 +127,13 @@ export function ProductForm({ product, onSubmit, loading }: ProductFormProps) {
             }))
           : [],
       });
+    }
+  }, [product]);
+
+  // Load tags on edit
+  useEffect(() => {
+    if (product?.tags) {
+      setProductTags(product.tags.map((t: any) => t.tag || t));
     }
   }, [product]);
 
@@ -400,6 +409,22 @@ export function ProductForm({ product, onSubmit, loading }: ProductFormProps) {
               {form.is_featured ? 'Featured' : 'Not Featured'}
             </button>
           </div>
+        </div>
+      </div>
+
+      {/* ── Product Tags ──────────────────────── */}
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-teal-50 to-white">
+          <h3 className="text-sm font-bold text-gray-800 uppercase tracking-wide">
+            Product Tags
+          </h3>
+          <p className="text-xs text-gray-400 mt-0.5">Categorize with tags for filtering &amp; collections</p>
+        </div>
+        <div className="p-6">
+          <ProductTagsInput
+            value={productTags}
+            onChange={setProductTags}
+          />
         </div>
       </div>
 

@@ -18,6 +18,7 @@ import {
   ChevronLeft, ChevronRight, Tag, Filter,
 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { TagBadgeList } from '@/components/shared/TagBadge';
 
 function StatusBadge({ status }: { status: string }) {
   const map: Record<string, string> = {
@@ -122,6 +123,7 @@ export default function AdminProductsPage() {
                 <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-5 py-4">Default Price / Size</th>
                 <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-5 py-4">Variants</th>
                 <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-5 py-4">Featured</th>
+                <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-5 py-4">Tags</th>
                 <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-5 py-4">Status</th>
                 <th className="text-right text-xs font-semibold text-gray-500 uppercase tracking-wider px-5 py-4">Actions</th>
               </tr>
@@ -137,12 +139,13 @@ export default function AdminProductsPage() {
                     <td className="px-5 py-4"><div className="h-4 bg-gray-100 rounded w-6" /></td>
                     <td className="px-5 py-4"><div className="h-5 bg-gray-100 rounded-full w-16" /></td>
                     <td className="px-5 py-4"><div className="h-3 bg-gray-100 rounded w-20 ml-auto" /></td>
+                    <td className="px-5 py-4"><div className="h-5 bg-gray-100 rounded-full w-16" /></td>
                   </tr>
                 ))
               ) : error ? (
-                <tr><td colSpan={7} className="text-center py-16 text-red-500 text-sm">Failed to load products</td></tr>
+                <tr><td colSpan={8} className="text-center py-16 text-red-500 text-sm">Failed to load products</td></tr>
               ) : products.length === 0 ? (
-                <tr><td colSpan={7} className="text-center py-16">
+                <tr><td colSpan={8} className="text-center py-16">
                   <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gray-50 flex items-center justify-center"><Package className="text-gray-300" size={28} /></div>
                   <p className="text-sm font-semibold text-gray-500">No products found</p>
                   <p className="text-xs text-gray-400 mt-1">Create your first product to get started</p>
@@ -213,6 +216,13 @@ export default function AdminProductsPage() {
                       </td>
                       <td className="px-5 py-4">
                         <span className="text-base">{p.is_featured ? '⭐' : '—'}</span>
+                      </td>
+                      <td className="px-5 py-4">
+                        {p.tags && p.tags.length > 0 ? (
+                          <TagBadgeList tags={p.tags.map((t: any) => t.tag || t)} size="sm" maxDisplay={3} />
+                        ) : (
+                          <span className="text-xs text-gray-300">—</span>
+                        )}
                       </td>
                       <td className="px-5 py-4"><StatusBadge status={p.status} /></td>
                       <td className="px-5 py-4" onClick={(e) => e.stopPropagation()}>

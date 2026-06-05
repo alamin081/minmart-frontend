@@ -18,3 +18,4 @@ export { notificationApi } from './notification.api';
 export { analyticsApi } from './analytics.api';
 export { productImageApi } from './productImage.api';
 export { variantApi } from './variant.api';
+export { tagApi } from './tag.api';
