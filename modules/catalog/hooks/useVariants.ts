@@ -10,6 +10,7 @@ import type { CreateVariantRequest } from '@/types/product.types';
 import toast from 'react-hot-toast';
 
 const VARIANTS_KEY = ['variants'] as const;
+const PRODUCTS_KEY = ['products'] as const;
 
 export function useVariants(productId: number | null) {
   return useQuery({
@@ -27,7 +28,7 @@ export function useCreateVariant() {
       variantApi.create(productId, data),
     onSuccess: (_, vars) => {
       qc.invalidateQueries({ queryKey: [...VARIANTS_KEY, vars.productId] });
-      qc.invalidateQueries({ queryKey: ['products', vars.productId] });
+      qc.invalidateQueries({ queryKey: [...PRODUCTS_KEY, vars.productId] });
       toast.success('Variant created');
     },
     onError: (err: any) => {
@@ -50,7 +51,7 @@ export function useUpdateVariant() {
     }) => variantApi.update(productId, variantId, data),
     onSuccess: (_, vars) => {
       qc.invalidateQueries({ queryKey: [...VARIANTS_KEY, vars.productId] });
-      qc.invalidateQueries({ queryKey: ['products', vars.productId] });
+      qc.invalidateQueries({ queryKey: [...PRODUCTS_KEY, vars.productId] });
       toast.success('Variant updated');
     },
     onError: (err: any) => {
@@ -66,7 +67,7 @@ export function useDeleteVariant() {
       variantApi.delete(productId, variantId),
     onSuccess: (_, vars) => {
       qc.invalidateQueries({ queryKey: [...VARIANTS_KEY, vars.productId] });
-      qc.invalidateQueries({ queryKey: ['products', vars.productId] });
+      qc.invalidateQueries({ queryKey: [...PRODUCTS_KEY, vars.productId] });
       toast.success('Variant deleted');
     },
     onError: (err: any) => {
@@ -74,3 +75,30 @@ export function useDeleteVariant() {
     },
   });
 }
+
+export function useSetDefaultVariant() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ productId, variantId }: { productId: number; variantId: number }) =>
+      variantApi.setDefault(productId, variantId),
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: [...VARIANTS_KEY, vars.productId] });
+      qc.invalidateQueries({ queryKey: PRODUCTS_KEY });
+      toast.success('Default variant updated');
+    },
+    onError: (err: any) => {
+      toast.error(err?.message || 'Failed to set default variant');
+    },
+  });
+}
+
+export function useCheckSku(sku: string) {
+  return useQuery({
+    queryKey: ['check-sku', sku],
+    queryFn: () => variantApi.checkSku(sku),
+    enabled: sku.length >= 2,
+    staleTime: 10_000,
+    retry: false,
+  });
+}
+

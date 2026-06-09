@@ -111,14 +111,47 @@ export const UNIT_GROUPS = [
   },
   {
     label: 'Packaging',
-    units: [
-      UnitType.PACK, UnitType.BOX, UnitType.BAG, UnitType.TRAY, UnitType.CARTON,
-      UnitType.BOTTLE, UnitType.CAN, UnitType.JAR, UnitType.TUB,
-      UnitType.SACHET, UnitType.POUCH, UnitType.STRIP,
-      UnitType.BUNCH, UnitType.BUNDLE, UnitType.SET,
-    ],
+    units: [UnitType.PACK, UnitType.BOX, UnitType.BAG, UnitType.TRAY, UnitType.CARTON],
+  },
+  {
+    label: 'Containers',
+    units: [UnitType.BOTTLE, UnitType.CAN, UnitType.JAR, UnitType.TUB],
+  },
+  {
+    label: 'Small Pack',
+    units: [UnitType.SACHET, UnitType.POUCH, UnitType.STRIP],
+  },
+  {
+    label: 'Grouping',
+    units: [UnitType.BUNCH, UnitType.BUNDLE, UnitType.SET],
   },
 ] as const;
+
+// ─── Product Status ──────────────────────────────────────
+
+export enum ProductStatus {
+  ACTIVE = 'ACTIVE',
+  DRAFT = 'DRAFT',
+  ARCHIVED = 'ARCHIVED',
+}
+
+// ─── Product Tags ────────────────────────────────────────
+
+export type ProductTagName =
+  | 'organic'
+  | 'new'
+  | 'bestseller'
+  | 'premium'
+  | 'sale'
+  | 'imported'
+  | 'local'
+  | 'featured'
+  | 'seasonal';
+
+export const ALLOWED_TAGS: ProductTagName[] = [
+  'organic', 'new', 'bestseller', 'premium', 'sale',
+  'imported', 'local', 'featured', 'seasonal',
+];
 
 // ─── Core Product ────────────────────────────────────────
 
@@ -267,7 +300,6 @@ export interface Inventory {
 
 export interface CreateProductRequest {
   name: string;
-  slug?: string;
   description?: string;
   category_id?: number;
   brand_id?: number;
@@ -313,6 +345,12 @@ export interface ProductFilterQuery extends PaginationQuery {
   in_stock?: string;
   is_featured?: string;
   status?: string;
+  tags?: string;
+}
+
+export interface BulkActionRequest {
+  ids: number[];
+  action: 'activate' | 'deactivate' | 'delete';
 }
 
 export interface CreateCategoryRequest {

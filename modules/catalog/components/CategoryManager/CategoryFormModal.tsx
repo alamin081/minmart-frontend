@@ -1,0 +1,321 @@
+/**
+ * CategoryFormModal — 5-tab modal for create/edit
+ * Focus trap, Escape close, dirty state warning, field-level errors
+ */
+'use client';
+
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { X, Loader2, AlertCircle } from 'lucide-react';
+import { BasicInfoTab } from './tabs/BasicInfoTab';
+import { DisplayTab } from './tabs/DisplayTab';
+import { VisibilityTab } from './tabs/VisibilityTab';
+import { SeoTab } from './tabs/SeoTab';
+import { InfoTab } from './tabs/InfoTab';
+import { useCreateCategory, useUpdateCategory, useDeleteCategory } from '../../hooks/useCategoryMutations';
+import { findNodeById, categoryToFormValues, formValuesToCreateDto, formValuesToUpdateDto } from '../../utils/category.utils';
+import { DEFAULT_FORM_VALUES, SLUG_REGEX } from '../../constants/category.constants';
+import type { CategoryFormValues, CategoryModalMode, CategoryTreeNode } from '../../types/category.types';
+
+// ── Zod Schema ───────────────────────────────────────────
+
+const categoryFormSchema = z.object({
+  name: z.string().min(2, 'Name must be at least 2 characters').max(100, 'Name too long'),
+  slug: z
+    .string()
+    .min(2, 'Slug must be at least 2 characters')
+    .max(100)
+    .regex(/^[a-z0-9][a-z0-9-]*[a-z0-9]$/, 'Slug must be lowercase, start/end with letter or number, hyphens only'),
+  description: z.string().max(500, 'Description too long').default(''),
+  parentId: z.number().nullable(),
+  isActive: z.boolean(),
+  sortOrder: z.number().min(0),
+  icon: z.string().default(''),
+  imageUrl: z.string().default(''),
+  bannerImage: z.string().default(''),
+  themeColor: z.string().default(''),
+  isFeatured: z.boolean(),
+  showInHomepage: z.boolean(),
+  showInMenu: z.boolean(),
+  seoTitle: z.string().max(70).default(''),
+  seoDescription: z.string().max(200).default(''),
+  seoKeywords: z.string().default(''),
+});
+
+// ── Tab Definitions ──────────────────────────────────────
+
+type TabId = 'basic' | 'display' | 'visibility' | 'seo' | 'info';
+
+const TABS: { id: TabId; label: string; editOnly?: boolean }[] = [
+  { id: 'basic', label: 'Basic Info' },
+  { id: 'display', label: 'Display' },
+  { id: 'visibility', label: 'Visibility' },
+  { id: 'seo', label: 'SEO' },
+  { id: 'info', label: 'Info', editOnly: true },
+];
+
+// ── Props ────────────────────────────────────────────────
+
+interface CategoryFormModalProps {
+  mode: CategoryModalMode | null;
+  tree: CategoryTreeNode[];
+  onClose: () => void;
+  onSuccess: (id: number) => void;
+}
+
+export function CategoryFormModal({ mode, tree, onClose, onSuccess }: CategoryFormModalProps) {
+  const modalRef = useRef<HTMLDivElement>(null);
+  const [activeTab, setActiveTab] = useState<TabId>('basic');
+  const [showDiscardDialog, setShowDiscardDialog] = useState(false);
+
+  const isEdit = mode?.type === 'edit';
+  const editingId = isEdit ? mode.categoryId : null;
+  const editingNode = editingId ? findNodeById(tree, editingId) : null;
+
+  // Determine initial form values
+  const defaultValues: CategoryFormValues = editingNode
+    ? categoryToFormValues(editingNode)
+    : {
+        ...DEFAULT_FORM_VALUES,
+        parentId: mode?.type === 'create' ? (mode.parentId ?? null) : null,
+      };
+
+  const createMut = useCreateCategory({ onSuccess: (id) => onSuccess(id) });
+  const updateMut = useUpdateCategory({ onSuccess: (id) => onSuccess(id) });
+  const deleteMut = useDeleteCategory();
+
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    watch,
+    formState: { errors, isDirty, isSubmitting },
+    reset,
+  } = useForm<CategoryFormValues>({
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Zod v4 input/output type mismatch with RHF resolver
+    resolver: zodResolver(categoryFormSchema) as never,
+    defaultValues,
+    mode: 'onBlur',
+  });
+
+  // Reset form when mode changes
+  useEffect(() => {
+    if (mode) {
+      const vals = editingNode
+        ? categoryToFormValues(editingNode)
+        : { ...DEFAULT_FORM_VALUES, parentId: mode.type === 'create' ? (mode.parentId ?? null) : null };
+      reset(vals);
+      setActiveTab('basic');
+    }
+  }, [mode, editingNode, reset]);
+
+  // Focus trap + Escape
+  useEffect(() => {
+    if (!mode) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        handleClose();
+      }
+      // Focus trap
+      if (e.key === 'Tab' && modalRef.current) {
+        const focusable = modalRef.current.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = '';
+    };
+  }, [mode, isDirty]);
+
+  const handleClose = useCallback(() => {
+    if (isDirty) {
+      setShowDiscardDialog(true);
+    } else {
+      onClose();
+    }
+  }, [isDirty, onClose]);
+
+  const onSubmit = useCallback(
+    (values: CategoryFormValues) => {
+      if (isEdit && editingId) {
+        updateMut.mutate({ id: editingId, data: formValuesToUpdateDto(values) });
+      } else {
+        createMut.mutate(formValuesToCreateDto(values));
+      }
+    },
+    [isEdit, editingId, createMut, updateMut],
+  );
+
+  const handleDelete = useCallback(() => {
+    if (editingId) {
+      deleteMut.mutate(editingId, {
+        onSuccess: () => onClose(),
+      });
+    }
+  }, [editingId, deleteMut, onClose]);
+
+  const isMutating = createMut.isPending || updateMut.isPending;
+  const slug = watch('slug');
+
+  if (!mode) return null;
+
+  const visibleTabs = TABS.filter((t) => !t.editOnly || isEdit);
+
+  return (
+    <>
+      {/* Backdrop */}
+      <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm" onClick={handleClose} aria-hidden="true" />
+
+      {/* Modal */}
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={isEdit ? `Edit ${editingNode?.name}` : 'New Category'}>
+        <div ref={modalRef} className="bg-white rounded-2xl shadow-2xl w-full max-w-[720px] max-h-[80vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+          {/* Header */}
+          <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between shrink-0">
+            <div>
+              <h2 className="text-lg font-bold text-gray-900">
+                {isEdit ? editingNode?.name || 'Edit Category' : 'New Category'}
+              </h2>
+              {editingNode?.path && (
+                <p className="text-xs text-gray-400 font-mono mt-0.5">{editingNode.path}</p>
+              )}
+              {mode.type === 'create' && mode.parentId && (
+                <p className="text-xs text-gray-400 mt-0.5">
+                  Parent: {findNodeById(tree, mode.parentId)?.name || 'Unknown'}
+                </p>
+              )}
+            </div>
+            <button onClick={handleClose} className="p-2 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors" aria-label="Close modal">
+              <X size={20} />
+            </button>
+          </div>
+
+          {/* Tabs */}
+          <div className="flex border-b border-gray-100 px-6 overflow-x-auto shrink-0">
+            {visibleTabs.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`px-4 py-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${
+                  activeTab === tab.id
+                    ? 'border-violet-600 text-violet-700'
+                    : 'border-transparent text-gray-500 hover:text-gray-700'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Body */}
+          <form onSubmit={handleSubmit(onSubmit)} className="flex-1 overflow-y-auto">
+            <div className="p-6">
+              {/* Mutation error banner */}
+              {(createMut.error || updateMut.error) && (
+                <div className="flex items-start gap-2 bg-red-50 border border-red-200 rounded-xl px-4 py-3 mb-4">
+                  <AlertCircle size={16} className="text-red-500 mt-0.5 shrink-0" />
+                  <p className="text-xs text-red-600">
+                    {(createMut.error as { message?: string })?.message || (updateMut.error as { message?: string })?.message || 'An error occurred'}
+                  </p>
+                </div>
+              )}
+
+              {activeTab === 'basic' && (
+                <BasicInfoTab register={register} setValue={setValue} watch={watch} errors={errors} tree={tree} editingId={editingId} />
+              )}
+              {activeTab === 'display' && (
+                <DisplayTab register={register} setValue={setValue} watch={watch} />
+              )}
+              {activeTab === 'visibility' && (
+                <VisibilityTab register={register} watch={watch} />
+              )}
+              {activeTab === 'seo' && (
+                <SeoTab register={register} setValue={setValue} watch={watch} slug={slug} />
+              )}
+              {activeTab === 'info' && editingNode && (
+                <InfoTab category={editingNode} onDelete={handleDelete} isDeleting={deleteMut.isPending} />
+              )}
+            </div>
+          </form>
+
+          {/* Footer */}
+          <div className="px-6 py-4 border-t border-gray-100 flex items-center justify-between shrink-0">
+            <div>
+              {isDirty && (
+                <p className="text-xs text-amber-600 font-medium" aria-live="polite">
+                  ● Unsaved changes
+                </p>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleClose}
+                className="px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSubmit(onSubmit)}
+                disabled={isMutating}
+                className="flex items-center gap-1.5 px-5 py-2.5 bg-violet-600 text-white rounded-xl text-sm font-bold hover:bg-violet-700 transition-colors disabled:opacity-50 shadow-sm"
+              >
+                {isMutating ? (
+                  <><Loader2 size={14} className="animate-spin" /> Saving...</>
+                ) : (
+                  isEdit ? 'Save Changes' : 'Create Category'
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Discard Changes Dialog */}
+      {showDiscardDialog && (
+        <>
+          <div className="fixed inset-0 z-[60] bg-black/30" />
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-label="Unsaved changes">
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6">
+              <h3 className="text-base font-bold text-gray-900">Unsaved Changes</h3>
+              <p className="text-sm text-gray-500 mt-2">You have unsaved changes. Are you sure you want to close?</p>
+              <div className="flex justify-end gap-2 mt-5">
+                <button
+                  onClick={() => setShowDiscardDialog(false)}
+                  className="px-4 py-2 border border-gray-200 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-50"
+                >
+                  Keep Editing
+                </button>
+                <button
+                  onClick={() => { setShowDiscardDialog(false); onClose(); }}
+                  className="px-4 py-2 bg-red-600 text-white rounded-xl text-sm font-bold hover:bg-red-700"
+                >
+                  Discard Changes
+                </button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+    </>
+  );
+}

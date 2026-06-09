@@ -25,4 +25,15 @@ export const variantApi = {
     const res = await apiClient.delete(`/products/${productId}/variants/${variantId}`);
     return res.data.data || res.data;
   },
+
+  async setDefault(productId: number, variantId: number): Promise<ProductVariant> {
+    const res = await apiClient.patch(`/products/${productId}/variants/${variantId}/set-default`);
+    return res.data.data || res.data;
+  },
+
+  async checkSku(sku: string): Promise<{ available: boolean }> {
+    const res = await apiClient.get('/variants/check-sku', { params: { sku } });
+    return res.data.data || res.data;
+  },
 };
+

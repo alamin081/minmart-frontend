@@ -1,5 +1,5 @@
 /**
- * Product Images API — Upload, list, delete
+ * Product Images API — Upload, list, delete, reorder
  */
 import apiClient from './client';
 
@@ -22,4 +22,10 @@ export const productImageApi = {
     const res = await apiClient.delete(`/product-images/${id}`);
     return res.data.data || res.data;
   },
+
+  async reorder(productId: number, imageIds: number[]) {
+    const res = await apiClient.patch(`/products/${productId}/images/reorder`, { imageIds });
+    return res.data.data || res.data;
+  },
 };
+

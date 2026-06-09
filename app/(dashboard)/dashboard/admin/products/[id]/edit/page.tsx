@@ -1,72 +1,69 @@
 /**
- * Edit Product Page — Update product metadata only
+ * Edit Product Page — Reuses ProductWizard with pre-populated data
  */
 'use client';
 
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Loader2, AlertCircle } from 'lucide-react';
-import { ProductForm } from '@/modules/catalog/components';
-import { useProduct, useUpdateProduct } from '@/modules/catalog/hooks';
-import type { CreateProductRequest } from '@/types/product.types';
+import { ChevronRight, Package, Loader2, AlertCircle } from 'lucide-react';
+import { useProduct } from '@/modules/catalog/hooks/useProducts';
+import { ProductWizard } from '@/modules/catalog/components/ProductForm/ProductWizard';
 
 export default function EditProductPage() {
-  const { id } = useParams<{ id: string }>();
-  const router = useRouter();
-  const productId = Number(id);
-  const { data: product, isLoading, error } = useProduct(productId || null);
-  const updateMut = useUpdateProduct();
-
-  const handleSubmit = (data: CreateProductRequest) => {
-    updateMut.mutate(
-      { id: productId, data },
-      { onSuccess: () => router.push(`/dashboard/admin/products/${productId}`) },
-    );
-  };
+  const params = useParams();
+  const productId = Number(params.id);
+  const { data: product, isLoading, error } = useProduct(productId);
 
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-32">
-        <Loader2 className="animate-spin text-gray-400" size={24} />
+        <Loader2 className="w-10 h-10 animate-spin text-violet-500" />
       </div>
     );
   }
 
   if (error || !product) {
     return (
-      <div className="flex flex-col items-center justify-center py-32 text-center">
-        <AlertCircle className="text-red-400 mb-3" size={32} />
-        <h2 className="text-lg font-bold text-gray-800">Product not found</h2>
-        <button onClick={() => router.back()} className="mt-4 text-sm text-emerald-600 hover:underline">← Go back</button>
+      <div className="text-center py-32">
+        <AlertCircle size={40} className="mx-auto mb-3 text-red-400" />
+        <p className="text-lg font-semibold text-gray-600">Product not found</p>
+        <Link href="/dashboard/admin/products" className="text-sm text-violet-600 hover:underline mt-2 inline-block">
+          ← Back to Products
+        </Link>
       </div>
     );
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <button
-          onClick={() => router.push(`/dashboard/admin/products/${productId}`)}
-          className="p-2 rounded-xl bg-white border border-gray-200 hover:bg-gray-50 transition-colors"
-        >
-          <ArrowLeft size={18} className="text-gray-500" />
-        </button>
-        <div>
-          <nav className="flex items-center gap-1 text-xs text-gray-400 mb-0.5">
-            <Link href="/dashboard/admin/products" className="hover:text-emerald-600">Products</Link>
-            <span>/</span>
-            <Link href={`/dashboard/admin/products/${productId}`} className="hover:text-emerald-600">{product.name}</Link>
-            <span>/</span>
-            <span className="text-gray-600 font-medium">Edit</span>
-          </nav>
-          <h1 className="text-xl font-bold text-gray-900">Edit Product</h1>
-          <p className="text-xs text-gray-400 mt-0.5">Update product metadata — pricing lives on variants</p>
-        </div>
+    <div className="space-y-6">
+      {/* Breadcrumb */}
+      <div className="flex items-center gap-2 text-sm">
+        <Link href="/dashboard/admin/products" className="text-gray-400 hover:text-violet-600 transition-colors">
+          Products
+        </Link>
+        <ChevronRight size={14} className="text-gray-300" />
+        <Link href={`/dashboard/admin/products/${product.id}`} className="text-gray-400 hover:text-violet-600 transition-colors truncate max-w-[150px]">
+          {product.name}
+        </Link>
+        <ChevronRight size={14} className="text-gray-300" />
+        <span className="text-gray-700 font-semibold">Edit</span>
       </div>
 
-      {/* Form */}
-      <ProductForm product={product} onSubmit={handleSubmit} loading={updateMut.isPending} />
+      {/* Header */}
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-violet-200">
+            <Package className="text-white" size={22} />
+          </div>
+          Edit Product
+        </h1>
+        <p className="text-sm text-gray-400 mt-1 ml-[52px]">
+          Editing: <span className="text-gray-600 font-medium">{product.name}</span>
+        </p>
+      </div>
+
+      {/* Wizard with product data */}
+      <ProductWizard product={product} />
     </div>
   );
 }

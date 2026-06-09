@@ -117,7 +117,7 @@ export default function VariantStockPage() {
               <th className="text-left text-xs font-semibold text-gray-500 uppercase px-5 py-3">Status</th>
             </tr></thead>
             <tbody>
-              {stock.warehouses.map((w) => (
+              {stock.warehouses.map((w: { warehouse_id: number; warehouse_name: string; stock: number; reserved: number; available: number; status: string }) => (
                 <tr key={w.warehouse_id} className="border-b border-gray-50 hover:bg-blue-50/30 transition-colors">
                   <td className="px-5 py-3.5"><div className="flex items-center gap-2"><Warehouse size={14} className="text-blue-400" /><span className="text-sm font-semibold text-gray-800">{w.warehouse_name}</span></div></td>
                   <td className="px-5 py-3.5 text-sm font-bold text-gray-800">{w.stock.toLocaleString()}</td>
@@ -150,7 +150,7 @@ export default function VariantStockPage() {
               <th className="text-left text-xs font-semibold text-gray-500 uppercase px-5 py-3">Date</th>
             </tr></thead>
             <tbody>
-              {movements.map((m) => (
+              {movements.map((m: { id: number; type: string; quantity: number; stock_before: number; stock_after: number; warehouse?: { name: string }; notes?: string; created_at: string }) => (
                 <tr key={m.id} className="border-b border-gray-50 hover:bg-gray-50/50">
                   <td className="px-5 py-3"><span className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${typeColor(m.type)}`}>{m.type}</span></td>
                   <td className="px-5 py-3 text-sm font-bold text-gray-800">{m.type === 'RESTOCK' ? '+' : ''}{m.quantity}</td>

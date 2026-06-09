@@ -114,3 +114,21 @@ export function useRestoreProduct() {
     },
   });
 }
+
+export function useBulkProductAction() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { ids: number[]; action: 'activate' | 'deactivate' | 'delete' }) =>
+      productApi.bulkAction(data),
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: PRODUCTS_KEY });
+      const labels = { activate: 'activated', deactivate: 'deactivated', delete: 'deleted' };
+      toast.success(`${vars.ids.length} product(s) ${labels[vars.action]}`);
+    },
+    onError: (err: any) => {
+      const message = getProductErrorMessage(err, 'Bulk action failed');
+      toast.error(message, { duration: 6000 });
+    },
+  });
+}
+

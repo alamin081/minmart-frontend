@@ -55,6 +55,7 @@ export const ROUTES = {
       ROOT: '/dashboard/admin',
       PRODUCTS: '/dashboard/admin/products',
       CATEGORIES: '/dashboard/admin/categories',
+      COLLECTIONS: '/dashboard/admin/collections',
       ORDERS: '/dashboard/admin/orders',
       INVENTORY: '/dashboard/admin/inventory',
       CUSTOMERS: '/dashboard/admin/customers',

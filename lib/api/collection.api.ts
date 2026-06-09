@@ -72,37 +72,37 @@ export const collectionApi = {
   /** List all active collections */
   async getAll(): Promise<Collection[]> {
     const res = await apiClient.get('/collections');
-    return res.data;
+    return res.data.data || res.data;
   },
 
   /** Get featured collections */
   async getFeatured(): Promise<Collection[]> {
     const res = await apiClient.get('/collections/featured');
-    return res.data;
+    return res.data.data || res.data;
   },
 
   /** Get homepage collections (featured + limited products) */
   async getHomepage(limit = 10): Promise<HomepageCollection[]> {
     const res = await apiClient.get('/collections/homepage', { params: { limit } });
-    return res.data;
+    return res.data.data || res.data;
   },
 
   /** Get single collection by slug */
   async getBySlug(slug: string): Promise<Collection> {
     const res = await apiClient.get(`/collections/${slug}`);
-    return res.data;
+    return res.data.data || res.data;
   },
 
   /** Create collection (admin) */
   async create(data: CreateCollectionRequest): Promise<Collection> {
     const res = await apiClient.post('/collections', data);
-    return res.data;
+    return res.data.data || res.data;
   },
 
   /** Update collection (admin) */
   async update(id: number, data: Partial<CreateCollectionRequest>): Promise<Collection> {
     const res = await apiClient.patch(`/collections/${id}`, data);
-    return res.data;
+    return res.data.data || res.data;
   },
 
   /** Delete collection (admin) */
@@ -113,7 +113,7 @@ export const collectionApi = {
   /** Add products to manual collection */
   async addProducts(id: number, productIds: number[]): Promise<any> {
     const res = await apiClient.post(`/collections/${id}/products`, { product_ids: productIds });
-    return res.data;
+    return res.data.data || res.data;
   },
 
   /** Remove product from manual collection */
@@ -129,6 +129,6 @@ export const collectionApi = {
   /** Refresh auto collection (run rules) */
   async refresh(id: number): Promise<{ added: number; removed: number }> {
     const res = await apiClient.post(`/collections/${id}/refresh`);
-    return res.data;
+    return res.data.data || res.data;
   },
 };

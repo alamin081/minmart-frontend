@@ -88,7 +88,15 @@ const ADMIN_NAV: NavGroup[] = [
     items: [
       { href: ROUTES.DASHBOARD.ADMIN.PRODUCTS, label: 'Products', icon: '📦' },
       { href: ROUTES.DASHBOARD.ADMIN.CATEGORIES, label: 'Categories', icon: '🗂️' },
-      { href: ROUTES.DASHBOARD.ADMIN.INVENTORY, label: 'Inventory', icon: '📊' },
+      { href: ROUTES.DASHBOARD.ADMIN.COLLECTIONS, label: 'Collections', icon: '✨' },
+    ],
+  },
+  {
+    title: 'Inventory',
+    items: [
+      { href: ROUTES.DASHBOARD.ADMIN.INVENTORY, label: 'Stock Overview', icon: '📊' },
+      { href: '/dashboard/admin/inventory/movements', label: 'Stock Movements', icon: '🔄' },
+      { href: '/dashboard/admin/inventory/batches', label: 'Batches & Expiry', icon: '📅' },
     ],
   },
   {
@@ -97,9 +105,9 @@ const ADMIN_NAV: NavGroup[] = [
       { href: '/dashboard/admin/procurement', label: 'Overview', icon: '🏭' },
       { href: '/dashboard/admin/procurement/suppliers', label: 'Suppliers', icon: '👥' },
       { href: '/dashboard/admin/procurement/purchase-orders', label: 'Purchase Orders', icon: '📋' },
-      { href: '/dashboard/admin/procurement/batches', label: 'Batches & Expiry', icon: '📅' },
     ],
   },
+
   {
     title: 'Sales',
     items: [

@@ -1,8 +1,8 @@
 /**
- * Products API — CRUD + soft delete/restore
+ * Products API — CRUD + soft delete/restore + bulk actions
  */
 import apiClient from './client';
-import type { Product, CreateProductRequest, UpdateProductRequest, ProductFilterQuery } from '@/types/product.types';
+import type { Product, CreateProductRequest, UpdateProductRequest, ProductFilterQuery, BulkActionRequest } from '@/types/product.types';
 
 export const productApi = {
   async getAll(params?: ProductFilterQuery) {
@@ -35,4 +35,10 @@ export const productApi = {
     const res = await apiClient.patch(`/products/${id}/restore`);
     return res.data.data || res.data;
   },
+
+  async bulkAction(data: BulkActionRequest) {
+    const res = await apiClient.post('/products/bulk', data);
+    return res.data.data || res.data;
+  },
 };
+
