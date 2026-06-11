@@ -43,19 +43,19 @@ export interface CreateCategoryDto {
   name: string;
   slug?: string;
   description?: string;
-  parentId?: number;
-  isActive?: boolean;
-  sortOrder?: number;
+  parent_id?: number | null;
+  is_active?: boolean;
+  sort_order?: number;
   icon?: string;
-  imageUrl?: string;
-  bannerImage?: string;
-  themeColor?: string;
-  isFeatured?: boolean;
-  showInHomepage?: boolean;
-  showInMenu?: boolean;
-  seoTitle?: string;
-  seoDescription?: string;
-  seoKeywords?: string;
+  image_url?: string;
+  banner_image?: string;
+  theme_color?: string;
+  is_featured?: boolean;
+  show_in_homepage?: boolean;
+  show_in_menu?: boolean;
+  seo_title?: string;
+  seo_description?: string;
+  seo_keywords?: string;
   metadata?: Record<string, unknown>;
 }
 
@@ -79,7 +79,7 @@ export interface CategoryFormValues {
   name: string;
   slug: string;
   description: string;
-  parentId: number | null;
+  parentId?: number | null;
   isActive: boolean;
   sortOrder: number;
   icon: string;

@@ -300,6 +300,7 @@ export interface Inventory {
 
 export interface CreateProductRequest {
   name: string;
+  slug?: string;
   description?: string;
   category_id?: number;
   brand_id?: number;

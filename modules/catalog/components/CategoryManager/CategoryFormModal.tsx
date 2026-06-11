@@ -18,6 +18,7 @@ import { useCreateCategory, useUpdateCategory, useDeleteCategory } from '../../h
 import { findNodeById, categoryToFormValues, formValuesToCreateDto, formValuesToUpdateDto } from '../../utils/category.utils';
 import { DEFAULT_FORM_VALUES, SLUG_REGEX } from '../../constants/category.constants';
 import type { CategoryFormValues, CategoryModalMode, CategoryTreeNode } from '../../types/category.types';
+import toast from 'react-hot-toast';
 
 // ── Zod Schema ───────────────────────────────────────────
 
@@ -25,23 +26,28 @@ const categoryFormSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters').max(100, 'Name too long'),
   slug: z
     .string()
-    .min(2, 'Slug must be at least 2 characters')
     .max(100)
-    .regex(/^[a-z0-9][a-z0-9-]*[a-z0-9]$/, 'Slug must be lowercase, start/end with letter or number, hyphens only'),
-  description: z.string().max(500, 'Description too long').default(''),
-  parentId: z.number().nullable(),
-  isActive: z.boolean(),
-  sortOrder: z.number().min(0),
-  icon: z.string().default(''),
-  imageUrl: z.string().default(''),
-  bannerImage: z.string().default(''),
-  themeColor: z.string().default(''),
-  isFeatured: z.boolean(),
-  showInHomepage: z.boolean(),
-  showInMenu: z.boolean(),
-  seoTitle: z.string().max(70).default(''),
-  seoDescription: z.string().max(200).default(''),
-  seoKeywords: z.string().default(''),
+    .regex(/^[a-z0-9][a-z0-9-]*[a-z0-9]$/, 'Slug must be lowercase, start/end with letter or number, hyphens only')
+    .optional()
+    .or(z.literal('')),
+  description: z.string().max(500, 'Description too long').optional().or(z.literal('')),
+  parentId: z.number().nullable().optional(),
+  isActive: z.boolean().default(true),
+  sortOrder: z.number().min(0).default(0),
+  icon: z.string().optional().or(z.literal('')),
+  imageUrl: z.string().optional().or(z.literal('')),
+  bannerImage: z.string().optional().or(z.literal('')),
+  themeColor: z
+    .string()
+    .regex(/^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/, 'Theme color must be a valid hex color (e.g., #4CAF50)')
+    .optional()
+    .or(z.literal('')),
+  isFeatured: z.boolean().default(false),
+  showInHomepage: z.boolean().default(false),
+  showInMenu: z.boolean().default(true),
+  seoTitle: z.string().max(60, 'SEO title too long').optional().or(z.literal('')),
+  seoDescription: z.string().max(160, 'SEO description too long').optional().or(z.literal('')),
+  seoKeywords: z.string().optional().or(z.literal('')),
 });
 
 // ── Tab Definitions ──────────────────────────────────────
@@ -79,7 +85,7 @@ export function CategoryFormModal({ mode, tree, onClose, onSuccess }: CategoryFo
     ? categoryToFormValues(editingNode)
     : {
         ...DEFAULT_FORM_VALUES,
-        parentId: mode?.type === 'create' ? (mode.parentId ?? null) : null,
+        parentId: mode?.type === 'create' ? (mode.parentId ?? undefined) : undefined,
       };
 
   const createMut = useCreateCategory({ onSuccess: (id) => onSuccess(id) });
@@ -93,6 +99,7 @@ export function CategoryFormModal({ mode, tree, onClose, onSuccess }: CategoryFo
     watch,
     formState: { errors, isDirty, isSubmitting },
     reset,
+    setError,
   } = useForm<CategoryFormValues>({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Zod v4 input/output type mismatch with RHF resolver
     resolver: zodResolver(categoryFormSchema) as never,
@@ -105,7 +112,7 @@ export function CategoryFormModal({ mode, tree, onClose, onSuccess }: CategoryFo
     if (mode) {
       const vals = editingNode
         ? categoryToFormValues(editingNode)
-        : { ...DEFAULT_FORM_VALUES, parentId: mode.type === 'create' ? (mode.parentId ?? null) : null };
+        : { ...DEFAULT_FORM_VALUES, parentId: mode.type === 'create' ? (mode.parentId ?? undefined) : undefined };
       reset(vals);
       setActiveTab('basic');
     }
@@ -154,15 +161,96 @@ export function CategoryFormModal({ mode, tree, onClose, onSuccess }: CategoryFo
     }
   }, [isDirty, onClose]);
 
-  const onSubmit = useCallback(
-    (values: CategoryFormValues) => {
-      if (isEdit && editingId) {
-        updateMut.mutate({ id: editingId, data: formValuesToUpdateDto(values) });
+  const handleApiErrors = useCallback(
+    (err: any) => {
+      const responseData = err?.data;
+      const messages = responseData?.message;
+
+      if (err?.status === 400 && messages) {
+        const msgArray = Array.isArray(messages) ? messages : [messages];
+        let hasFieldErrors = false;
+
+        const fieldMapping: Record<string, keyof CategoryFormValues> = {
+          name: 'name',
+          slug: 'slug',
+          description: 'description',
+          parent_id: 'parentId',
+          is_active: 'isActive',
+          sort_order: 'sortOrder',
+          image_url: 'imageUrl',
+          banner_image: 'bannerImage',
+          theme_color: 'themeColor',
+          is_featured: 'isFeatured',
+          show_in_homepage: 'showInHomepage',
+          show_in_menu: 'showInMenu',
+          seo_title: 'seoTitle',
+          seo_description: 'seoDescription',
+          seo_keywords: 'seoKeywords',
+        };
+
+        msgArray.forEach((msg: string) => {
+          const word = msg.split(' ')[0];
+          const cleanWord = word.replace(/['"`]/g, '');
+          const mappedField = fieldMapping[cleanWord];
+
+          if (mappedField) {
+            setError(mappedField, {
+              type: 'server',
+              message: msg,
+            });
+            hasFieldErrors = true;
+          }
+        });
+
+        if (!hasFieldErrors) {
+          toast.error(err.message || 'Validation error occurred');
+        }
       } else {
-        createMut.mutate(formValuesToCreateDto(values));
+        toast.error(err.message || 'An error occurred');
       }
     },
-    [isEdit, editingId, createMut, updateMut],
+    [setError],
+  );
+
+  const onSubmit = useCallback(
+    (values: CategoryFormValues) => {
+      const createDto = formValuesToCreateDto(values);
+      const updateDto = formValuesToUpdateDto(values);
+
+      const cleanPayload = (dto: any) => {
+        return Object.entries(dto).reduce((acc, [key, val]) => {
+          if (key === 'name') {
+            acc[key] = val;
+            return acc;
+          }
+          if (key === 'parent_id' && val === null && isEdit) {
+            acc[key] = null;
+            return acc;
+          }
+          if (val !== undefined && val !== null && val !== '') {
+            acc[key] = val;
+          }
+          return acc;
+        }, {} as any);
+      };
+
+      if (isEdit && editingId) {
+        updateMut.mutate(
+          { id: editingId, data: cleanPayload(updateDto) },
+          {
+            onError: (err) => handleApiErrors(err),
+          },
+        );
+      } else {
+        createMut.mutate(
+          cleanPayload(createDto),
+          {
+            onError: (err) => handleApiErrors(err),
+          },
+        );
+      }
+    },
+    [isEdit, editingId, createMut, updateMut, handleApiErrors],
   );
 
   const handleDelete = useCallback(() => {

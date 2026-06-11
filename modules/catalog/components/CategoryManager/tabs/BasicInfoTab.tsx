@@ -28,8 +28,8 @@ export function BasicInfoTab({ register, setValue, watch, errors, tree, editingI
 
   const flatCats = useMemo(() => flattenTree(tree), [tree]);
   const disabledIds = useMemo(() => getDisabledParentIds(tree, editingId), [tree, editingId]);
-  const computedLevel = useMemo(() => calculateLevel(tree, parentId), [tree, parentId]);
-  const computedPath = useMemo(() => calculatePath(tree, parentId, slug || slugify(name || 'new')), [tree, parentId, slug, name]);
+  const computedLevel = useMemo(() => calculateLevel(tree, parentId ?? null), [tree, parentId]);
+  const computedPath = useMemo(() => calculatePath(tree, parentId ?? null, slug || slugify(name || 'new')), [tree, parentId, slug, name]);
 
   // Auto-generate slug from name (unless locked)
   const handleNameChange = useCallback(
@@ -108,7 +108,7 @@ export function BasicInfoTab({ register, setValue, watch, errors, tree, editingI
         <select
           id="cat-parent"
           value={parentId ?? ''}
-          onChange={(e) => setValue('parentId', e.target.value ? Number(e.target.value) : null)}
+          onChange={(e) => setValue('parentId', e.target.value ? Number(e.target.value) : undefined)}
           className={`${inputOk} appearance-none cursor-pointer`}
         >
           <option value="">None (Root Category)</option>

@@ -14,10 +14,13 @@ import { ImagesStep, type ImageItem } from './ImagesStep';
 import { SeoStep, type SeoValues } from './SeoStep';
 import { type VariantFormValues, EMPTY_VARIANT } from './VariantForm';
 import { useCreateProduct, useUpdateProduct } from '@/modules/catalog/hooks/useProducts';
-import { useUploadImage } from '@/modules/catalog/hooks/useProductImages';
+import { useUploadImage, getProductImageSrc } from '@/modules/catalog/hooks/useProductImages';
 import { useUpdateTags } from '@/modules/catalog/hooks/useProductTags';
 import { UNIT_LABELS, type UnitType, type Product, type CreateProductRequest } from '@/types/product.types';
 import { generateSlug } from '@/lib/validations/product.schema';
+import { tagApi } from '@/lib/api/tag.api';
+import { productImageApi } from '@/modules/catalog/api/productImage.api';
+import { getApiValidationErrors } from '@/lib/utils/error';
 
 // ── Types ──────────────────────────────────────────────
 
@@ -105,6 +108,14 @@ export function ProductWizard({ product }: ProductWizardProps) {
         meta_description: product.meta_description || '',
         keywords: product.keywords || '',
       });
+
+      if (product.images && product.images.length > 0) {
+        setImages(product.images.map((img) => ({
+          id: String(img.id),
+          preview: getProductImageSrc(img),
+          sort_order: img.sort_order,
+        })));
+      }
     }
   }, [product]);
 
@@ -217,24 +228,31 @@ export function ProductWizard({ product }: ProductWizardProps) {
       description: basicInfo.description?.trim() || undefined,
       category_id: basicInfo.category_id || undefined,
       brand_id: basicInfo.brand_id || undefined,
-      status: basicInfo.status || 'DRAFT',
       is_featured: basicInfo.is_featured || undefined,
       meta_title: seo.meta_title?.trim() || undefined,
       meta_description: seo.meta_description?.trim() || undefined,
       keywords: seo.keywords?.trim() || undefined,
       variants: variants.map((v) => {
         const variant: any = {
-          name: v.name?.trim() || (v.quantity && v.unit ? `${v.quantity} ${UNIT_LABELS[v.unit as UnitType] || v.unit}` : ''),
+          name: v.name?.trim() || (v.quantity && v.unit ? `${v.quantity} ${UNIT_LABELS[v.unit as UnitType] || v.unit}` : 'Standard'),
           sku: v.sku.trim(),
-          price: Number(v.price),
-          is_default: v.is_default || undefined,
-          is_active: v.is_active !== false ? undefined : false,
+          price: parseFloat(v.price) || 0,
+          is_default: v.is_default,
+          is_active: v.is_active,
         };
         if (v.barcode?.trim()) variant.barcode = v.barcode.trim();
-        if (v.cost_price && Number(v.cost_price) > 0) variant.cost_price = Number(v.cost_price);
-        if (v.compare_at_price && Number(v.compare_at_price) > 0) variant.compare_at_price = Number(v.compare_at_price);
-        if (v.quantity && Number(v.quantity) > 0) variant.quantity = Number(v.quantity);
-        if (v.unit) variant.unit = v.unit;
+        if (v.cost_price && parseFloat(v.cost_price) > 0) {
+          variant.cost_price = parseFloat(v.cost_price);
+        }
+        if (v.compare_at_price && parseFloat(v.compare_at_price) > 0) {
+          variant.compare_at_price = parseFloat(v.compare_at_price);
+        }
+        if (v.quantity && parseFloat(v.quantity) > 0) {
+          variant.quantity = parseFloat(v.quantity);
+        }
+        if (v.unit) {
+          variant.unit = v.unit.toLowerCase();
+        }
         return variant;
       }),
     };
@@ -255,29 +273,142 @@ export function ProductWizard({ product }: ProductWizardProps) {
     }
 
     const payload = buildPayload();
-    if (asDraft) payload.status = 'DRAFT';
 
     try {
+      let productId: number;
+
       if (isEdit && product) {
+        productId = product.id;
         await updateMut.mutateAsync({ id: product.id, data: payload });
 
-        // Update tags if changed
-        if (basicInfo.tags.length > 0) {
-          // Tags are handled separately — we'll update after product save
+        // Update tags
+        await tagApi.replaceTags(productId, basicInfo.tags);
+
+        // Update images
+        // 1. Identify deleted images
+        const currentImageIds = new Set(images.map(img => img.id).filter(id => id && !id.startsWith('temp-')));
+        const deletedImages = product.images?.filter(img => !currentImageIds.has(String(img.id))) || [];
+        for (const img of deletedImages) {
+          try {
+            await productImageApi.delete(img.id);
+          } catch (e) {
+            console.error('Failed to delete image', img.id, e);
+          }
         }
+
+        // 2. Upload new images
+        let primaryUploadedId: number | null = null;
+        for (let i = 0; i < images.length; i++) {
+          const img = images[i];
+          if (img.file) {
+            try {
+              const uploaded = await productImageApi.upload(productId, img.file);
+              if (i === 0 && uploaded?.id) {
+                primaryUploadedId = uploaded.id;
+              }
+            } catch (e) {
+              console.error('Failed to upload image', e);
+            }
+          }
+        }
+
+        // 3. Update primary image selection
+        const firstImage = images[0];
+        if (firstImage) {
+          try {
+            if (!firstImage.file && firstImage.id) {
+              await productImageApi.setPrimary(Number(firstImage.id));
+            } else if (primaryUploadedId) {
+              await productImageApi.setPrimary(primaryUploadedId);
+            }
+          } catch (e) {
+            console.error('Failed to set primary image', e);
+          }
+        }
+
       } else {
         const created = await createMut.mutateAsync(payload);
+        if (!created?.id) {
+          throw new Error('Failed to create product - no ID returned');
+        }
+        productId = created.id;
 
-        // Upload images for new product
-        if (images.length > 0 && created?.id) {
-          // Images will be uploaded after redirect — could also do inline
+        // Save tags
+        if (basicInfo.tags.length > 0) {
+          try {
+            await tagApi.replaceTags(productId, basicInfo.tags);
+          } catch (e) {
+            console.error('Failed to save tags', e);
+          }
+        }
+
+        // Upload images
+        if (images.length > 0) {
+          let primaryUploadedId: number | null = null;
+          for (let i = 0; i < images.length; i++) {
+            const img = images[i];
+            if (img.file) {
+              try {
+                const uploaded = await productImageApi.upload(productId, img.file);
+                if (i === 0 && uploaded?.id) {
+                  primaryUploadedId = uploaded.id;
+                }
+              } catch (e) {
+                console.error('Failed to upload image', e);
+              }
+            }
+          }
+
+          if (primaryUploadedId) {
+            try {
+              await productImageApi.setPrimary(primaryUploadedId);
+            } catch (e) {
+              console.error('Failed to set primary image', e);
+            }
+          }
         }
       }
 
       clearStorage();
       router.push('/dashboard/admin/products');
-    } catch (err) {
-      // Error handled by mutation hooks via toast
+    } catch (err: any) {
+      const apiErrors = getApiValidationErrors(err);
+      if (apiErrors.length > 0) {
+        const fieldErrors: Record<string, string> = {};
+        apiErrors.forEach((msg) => {
+          const match = msg.match(/variants\.(\d+)\.(\w+)/);
+          if (match) {
+            const [_, indexStr, fieldName] = match;
+            fieldErrors[`variants.${indexStr}.${fieldName}`] = msg;
+          } else if (msg.includes('SKU')) {
+            const skuMatch = msg.match(/SKU "([^"]+)"/);
+            if (skuMatch) {
+              const duplicateSku = skuMatch[1];
+              const idx = variants.findIndex(v => v.sku.toLowerCase() === duplicateSku.toLowerCase());
+              if (idx !== -1) {
+                fieldErrors[`variants.${idx}.sku`] = msg;
+              }
+            } else {
+              fieldErrors.variants = msg;
+            }
+          } else if (msg.includes('category_id') || msg.includes('category')) {
+            fieldErrors.category_id = msg;
+          } else if (msg.includes('name')) {
+            fieldErrors.name = msg;
+          } else {
+            fieldErrors.general = msg;
+          }
+        });
+        setErrors(fieldErrors);
+
+        // Switch to the step containing the first error
+        const firstErrorKey = Object.keys(fieldErrors)[0];
+        if (firstErrorKey.startsWith('variants')) {
+          setStep(2);
+        } else if (firstErrorKey === 'category_id' || firstErrorKey === 'name') {
+          setStep(1);
+        }
+      }
     }
   };
 

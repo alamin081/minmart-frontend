@@ -8,6 +8,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { variantApi } from '@/lib/api/variant.api';
 import type { CreateVariantRequest } from '@/types/product.types';
 import toast from 'react-hot-toast';
+import { getApiErrorMessage } from '@/lib/utils/error';
 
 const VARIANTS_KEY = ['variants'] as const;
 const PRODUCTS_KEY = ['products'] as const;
@@ -32,7 +33,8 @@ export function useCreateVariant() {
       toast.success('Variant created');
     },
     onError: (err: any) => {
-      toast.error(err?.message || 'Failed to create variant');
+      const message = getApiErrorMessage(err);
+      toast.error(message || 'Failed to create variant');
     },
   });
 }
@@ -55,7 +57,8 @@ export function useUpdateVariant() {
       toast.success('Variant updated');
     },
     onError: (err: any) => {
-      toast.error(err?.message || 'Failed to update variant');
+      const message = getApiErrorMessage(err);
+      toast.error(message || 'Failed to update variant');
     },
   });
 }
@@ -71,7 +74,8 @@ export function useDeleteVariant() {
       toast.success('Variant deleted');
     },
     onError: (err: any) => {
-      toast.error(err?.message || 'Failed to delete variant');
+      const message = getApiErrorMessage(err);
+      toast.error(message || 'Failed to delete variant');
     },
   });
 }
@@ -87,7 +91,8 @@ export function useSetDefaultVariant() {
       toast.success('Default variant updated');
     },
     onError: (err: any) => {
-      toast.error(err?.message || 'Failed to set default variant');
+      const message = getApiErrorMessage(err);
+      toast.error(message || 'Failed to set default variant');
     },
   });
 }
