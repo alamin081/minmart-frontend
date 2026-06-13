@@ -1,21 +1,83 @@
 /**
  * CategoryPage — Container component, composes all CategoryManager pieces
+ * Uses new enhanced tree components with connector lines, separated badges/actions,
+ * animated expand/collapse, and sticky stats bar.
  */
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { FolderTree, Plus, RefreshCw, WifiOff } from 'lucide-react';
-import { CategoryStats } from './CategoryStats';
-import { CategoryToolbar } from './CategoryToolbar';
-import { CategoryTree } from './CategoryTree';
+import { CategoryStatsBar } from '@/components/admin/CategoryStatsBar';
+import { CategoryTreeView } from './CategoryTreeView';
 import { CategoryFormModal } from './CategoryFormModal';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
-import { useCategoryTreeData, useCategoryTreeState } from '../../hooks/useCategoryTree';
+import { useCategoryTreeData, useCategoryTreeState } from './useCategoryTreeState';
 import { useDeleteCategory } from '../../hooks/useCategoryMutations';
 import type { CategoryModalMode, CategoryTreeNode } from '../../types/category.types';
 
+/**
+ * Build nested tree from flat API response using `path` field.
+ * API returns all categories flat with `children: []` and `parent_id: null`.
+ * The `path` field encodes hierarchy: "home/home-needs/bucket-tub"
+ * means this L3 category's parent path is "home/home-needs" (L2).
+ */
+function buildTreeFromFlat(flatNodes: CategoryTreeNode[]): CategoryTreeNode[] {
+  if (flatNodes.length === 0) return [];
+
+  // Check if tree is already nested (children populated)
+  const alreadyNested = flatNodes.some(n => n.children && n.children.length > 0);
+  if (alreadyNested) return flatNodes;
+
+  // Create deep copies with fresh children arrays
+  const nodeMap = new Map<string, CategoryTreeNode>();
+  const idMap = new Map<number, CategoryTreeNode>();
+
+  for (const node of flatNodes) {
+    const copy: CategoryTreeNode = { ...node, children: [] };
+    const slug = copy.path || copy.slug;
+    nodeMap.set(slug, copy);
+    idMap.set(copy.id, copy);
+  }
+
+  const roots: CategoryTreeNode[] = [];
+
+  for (const node of nodeMap.values()) {
+    const path = node.path || node.slug;
+    // Find parent by removing the last path segment
+    const lastSlash = path.lastIndexOf('/');
+
+    if (lastSlash === -1 || node.level === 1) {
+      // Root node (L1) — no parent
+      roots.push(node);
+    } else {
+      const parentPath = path.substring(0, lastSlash);
+      const parent = nodeMap.get(parentPath);
+      if (parent) {
+        parent.children.push(node);
+      } else {
+        // Parent not found by path, treat as root
+        roots.push(node);
+      }
+    }
+  }
+
+  // Sort children by sort_order then name
+  const sortChildren = (nodes: CategoryTreeNode[]) => {
+    nodes.sort((a, b) => (a.sort_order - b.sort_order) || a.name.localeCompare(b.name));
+    for (const n of nodes) {
+      if (n.children.length > 0) sortChildren(n.children);
+    }
+  };
+  sortChildren(roots);
+
+  return roots;
+}
+
 export function CategoryPage() {
-  const { data: tree = [], isLoading, error, refetch } = useCategoryTreeData();
+  const { data: rawTree = [], isLoading, error, refetch } = useCategoryTreeData();
+
+  // Transform flat API data into nested tree
+  const tree = useMemo(() => buildTreeFromFlat(rawTree), [rawTree]);
 
   const {
     expandedIds,
@@ -35,22 +97,36 @@ export function CategoryPage() {
     highlightNode,
   } = useCategoryTreeState(tree);
 
+  // Auto-expand L1 nodes on first data load
+  const hasInitialExpand = useRef(false);
+  useEffect(() => {
+    if (tree.length > 0 && !hasInitialExpand.current) {
+      hasInitialExpand.current = true;
+      // Expand all L1 (root) nodes by toggling each
+      for (const node of tree) {
+        if (node.children.length > 0) {
+          toggleExpand(node.id);
+        }
+      }
+    }
+  }, [tree, toggleExpand]);
+
   const [modalMode, setModalMode] = useState<CategoryModalMode | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<CategoryTreeNode | null>(null);
   const deleteMut = useDeleteCategory();
 
   // ── Handlers ──
 
-  const handleEdit = useCallback((id: number) => {
-    setModalMode({ type: 'edit', categoryId: id });
+  const handleEdit = useCallback((category: CategoryTreeNode) => {
+    setModalMode({ type: 'edit', categoryId: category.id });
   }, []);
 
   const handleAddRoot = useCallback(() => {
     setModalMode({ type: 'create', parentId: null });
   }, []);
 
-  const handleAddChild = useCallback((parentId: number) => {
-    setModalMode({ type: 'create', parentId });
+  const handleAddChild = useCallback((parent: CategoryTreeNode) => {
+    setModalMode({ type: 'create', parentId: parent.id });
   }, []);
 
   const handleDelete = useCallback((category: CategoryTreeNode) => {
@@ -68,11 +144,11 @@ export function CategoryPage() {
   const handleModalSuccess = useCallback((id: number) => {
     setModalMode(null);
     highlightNode(id);
-    // Scroll the highlighted node into view
+    // Scroll the highlighted node into view after render
     setTimeout(() => {
-      const el = document.getElementById(`category-children-${id}`);
+      const el = document.getElementById(`category-node-${id}`);
       el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 100);
+    }, 150);
   }, [highlightNode]);
 
   const handleModalClose = useCallback(() => {
@@ -110,39 +186,39 @@ export function CategoryPage() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <PageHeader onAddRoot={handleAddRoot} />
-
-      {/* Stats */}
-      {!isLoading && tree.length > 0 && <CategoryStats stats={stats} />}
-
-      {/* Toolbar */}
-      <CategoryToolbar
-        searchQuery={searchQuery}
-        onSearchChange={setSearch}
-        filterStatus={filterStatus}
+    <div className="space-y-0">
+      {/* Sticky Stats Bar */}
+      <CategoryStatsBar
+        tree={tree}
+        isLoading={isLoading}
+        activeFilter={filterStatus}
         onFilterChange={setFilterStatus}
-        onExpandAll={expandAll}
-        onCollapseAll={collapseAll}
-        totalCount={stats.total}
-        filteredCount={filteredCount}
       />
 
-      {/* Tree */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
-        <CategoryTree
+      <div className="space-y-6 p-6">
+        {/* Header */}
+        <PageHeader onAddRoot={handleAddRoot} />
+
+        {/* Tree View (includes toolbar + tree) */}
+        <CategoryTreeView
           tree={filteredTree}
+          isLoading={isLoading}
+          searchQuery={searchQuery}
+          onSearchChange={setSearch}
+          filterStatus={filterStatus}
+          onFilterChange={setFilterStatus}
+          onExpandAll={expandAll}
+          onCollapseAll={collapseAll}
+          totalCount={stats.total}
+          filteredCount={filteredCount}
           expandedIds={expandedIds}
           filteredIds={filteredIds}
           visibleIds={visibleIds}
           highlightId={highlightId}
-          searchQuery={searchQuery}
           onToggle={toggleExpand}
           onEdit={handleEdit}
           onDelete={handleDelete}
           onAddChild={handleAddChild}
-          isLoading={isLoading}
         />
       </div>
 
