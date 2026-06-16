@@ -18,6 +18,8 @@ export function FeaturedCollections() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      // Delay to avoid competing with homepage's category+product fetches
+      await new Promise((r) => setTimeout(r, 800));
       try {
         const data = await collectionApi.getHomepage(6);
         if (!cancelled) setCollections(data.slice(0, 5));

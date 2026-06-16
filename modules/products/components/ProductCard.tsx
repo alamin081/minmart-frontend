@@ -1,6 +1,7 @@
 /**
  * ============================================================
- * ProductCard — World-class ultra-micro Zepto-style card
+ * ProductCard — Compact Zepto-style product card
+ * Responsive, compact design with proper colors
  * ============================================================
  */
 
@@ -8,6 +9,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { Plus } from 'lucide-react';
 import { ROUTES } from '@/config/routes';
 import { getProductImageSrc } from '@/modules/catalog/hooks';
 import { useCartStore } from '@/stores/cart.store';
@@ -21,23 +23,28 @@ export const ProductCard = ({ product }: { product: Product }) => {
   const price = Number(product.price || 0);
   const discountPrice = product.discount_price ? Number(product.discount_price) : null;
   const effectivePrice = discountPrice !== null && discountPrice < price ? discountPrice : price;
-  const discountPercent = discountPrice !== null && discountPrice < price 
-    ? Math.round(((price - discountPrice) / price) * 100) 
+  const discountPercent = discountPrice !== null && discountPrice < price
+    ? Math.round(((price - discountPrice) / price) * 100)
     : 0;
 
   const addItem = useCartStore((s) => s.addItem);
 
-  // Format weight/size indicator nicely
-  const weightStr = product.weight
-    ? Number(product.weight) < 1
-      ? `${Number(product.weight) * 1000}g`
-      : `${product.weight}kg`
-    : '1 pack';
+  // Variant info
+  const defaultVariant = product.variants?.find((v) => v.is_default) || product.variants?.[0];
+  const variantLabel = defaultVariant?.quantity && defaultVariant?.unit
+    ? `${defaultVariant.quantity} ${defaultVariant.unit}`
+    : product.weight
+      ? Number(product.weight) < 1 ? `${Number(product.weight) * 1000}g` : `${product.weight} kg`
+      : '1 pack';
+
+  // Stock
+  const totalStock = product.inventory?.reduce((sum, inv) => sum + (inv.stock || 0), 0) ?? null;
+  const isOutOfStock = totalStock !== null && totalStock <= 0;
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    
+    if (isOutOfStock) return;
     addItem({
       productId: product.id,
       quantity: 1,
@@ -46,78 +53,81 @@ export const ProductCard = ({ product }: { product: Product }) => {
       discount_price: effectivePrice,
       image: imageUrl,
     });
-    
-    toast.success(`${product.name} added! 🛒`, {
-      style: {
-        fontSize: '10px',
-        fontWeight: 'bold',
-        borderRadius: '6px',
-        background: '#fff',
-        color: '#333',
-        border: '1px solid #fbcfe8',
-        padding: '6px 10px',
-      },
+    toast.success(`${product.name} added!`, {
+      icon: '🛒',
+      style: { fontSize: '11px', fontWeight: '600', borderRadius: '10px', padding: '6px 12px' },
+      duration: 1500,
     });
   };
 
   return (
     <Link href={ROUTES.PRODUCT_DETAIL(product.id)} className="block w-full">
-      <div className="group bg-white rounded-lg border border-gray-100/50 hover:border-pink-200/60 hover:shadow-[0_4px_16px_rgb(244,63,94,0.03)] transition-all duration-300 flex flex-col h-full w-full max-w-[130px] mx-auto p-1.5 relative select-none">
-        
-        {/* Image Container */}
-        <div className="w-full aspect-square bg-gray-50/40 rounded-md overflow-hidden relative mb-1 flex items-center justify-center border border-gray-50/20">
+      <div className="group bg-white rounded-lg border border-gray-100 hover:border-gray-200 hover:shadow-md transition-all duration-200 flex flex-col h-full w-full overflow-hidden">
+
+        {/* Image */}
+        <div className="w-full aspect-square bg-gray-50 overflow-hidden relative">
           <img
             src={imageUrl}
             alt={product.name}
-            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            loading="lazy"
           />
-          
           {discountPercent > 0 && (
-            <div className="absolute top-0.5 left-0.5 bg-pink-500 text-white text-[6px] font-black px-1 py-0.5 rounded shadow-sm uppercase tracking-wider scale-90 origin-top-left">
+            <div className="absolute top-1 left-1 bg-red-500 text-white text-[8px] font-bold px-1.5 py-0.5 rounded">
               {discountPercent}% OFF
+            </div>
+          )}
+          {isOutOfStock && (
+            <div className="absolute inset-0 bg-white/60 flex items-center justify-center">
+              <span className="bg-gray-800 text-white text-[8px] font-bold px-2 py-0.5 rounded-full uppercase">
+                Out of Stock
+              </span>
             </div>
           )}
         </div>
 
-        {/* Content */}
-        <div className="flex flex-col flex-1">
+        {/* Content — compact */}
+        <div className="flex flex-col flex-1 p-2">
           {/* Category */}
           {product.category && (
-            <span className="text-[6.5px] font-extrabold text-pink-500 uppercase tracking-widest block mb-0.5 leading-none">
+            <span className="text-[8px] font-bold text-orange-500 uppercase tracking-wider mb-0.5 truncate leading-none">
               {product.category.name}
             </span>
           )}
 
-          {/* Title - Fixed height and tiny premium font */}
-          <h3 className="font-bold text-gray-800 text-[9.5px] line-clamp-2 leading-tight h-[24px] overflow-hidden group-hover:text-pink-600 transition-colors duration-200">
+          {/* Name */}
+          <h3 className="text-[11px] font-semibold text-gray-800 line-clamp-2 leading-tight min-h-[28px] group-hover:text-orange-600 transition-colors">
             {product.name}
           </h3>
 
-          {/* Weight / Pack size */}
-          <span className="text-[8px] text-gray-400 font-bold block mt-0.5 mb-1 leading-none">
-            {weightStr}
+          {/* Variant */}
+          <span className="text-[9px] text-gray-400 font-medium mt-0.5 mb-1.5 leading-none">
+            {variantLabel}
           </span>
 
-          {/* Price & Buy Section */}
-          <div className="flex items-center justify-between mt-auto pt-1 border-t border-gray-50">
-            {/* Price Area */}
+          {/* Price + ADD */}
+          <div className="flex items-end justify-between mt-auto pt-1.5 border-t border-gray-50">
             <div className="flex flex-col">
-              <span className="text-[10px] font-black text-gray-900 leading-none">
+              <span className="text-xs font-bold text-gray-900 leading-none">
                 ৳{effectivePrice.toLocaleString()}
               </span>
               {discountPercent > 0 && (
-                <span className="text-[8px] text-gray-400 line-through leading-none mt-0.5 decoration-gray-300">
+                <span className="text-[9px] text-gray-400 line-through leading-none mt-0.5">
                   ৳{price.toLocaleString()}
                 </span>
               )}
             </div>
-
-            {/* ADD Button */}
             <button
               onClick={handleAddToCart}
-              className="px-2 py-0.5 text-[8.5px] font-black text-pink-500 bg-white hover:bg-pink-50 border border-pink-200 rounded hover:border-pink-300 transition-all flex items-center justify-center cursor-pointer shadow-sm active:scale-95 duration-200 uppercase tracking-widest"
+              disabled={isOutOfStock}
+              className={`flex items-center gap-0.5 px-2 py-1 text-[9px] font-bold rounded transition-all active:scale-95 ${
+                isOutOfStock
+                  ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                  : 'text-white bg-orange-500 hover:bg-orange-600 shadow-sm'
+              }`}
             >
-              Add
+              <Plus size={10} strokeWidth={3} />
+              ADD
             </button>
           </div>
         </div>

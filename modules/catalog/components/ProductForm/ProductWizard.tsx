@@ -37,10 +37,23 @@ const DEFAULT_BASIC_INFO: BasicInfoValues = {
   name: '', slug: '', description: '',
   category_id: undefined, brand_id: undefined,
   status: 'DRAFT', is_featured: false, tags: [],
+  // Highlights
+  product_type: '', model_name: '', fragrance: '', item_form: '',
+  key_features: '', packaging_type: '', material_type_free: '',
+  ingredients: '', usage_instruction: '', is_hypoallergenic: false,
+  // Bangladesh & Specs
+  bsti_approved: false, halal_certified: false,
+  vat_applicable: false, made_in_bangladesh: false,
+  country_of_origin: 'Bangladesh', shelf_life: '',
 };
 
 const DEFAULT_SEO: SeoValues = {
   meta_title: '', meta_description: '', keywords: '',
+  // Manufacturer
+  manufacturer_name: '', manufacturer_address: '',
+  // Seller & Legal
+  seller_name: '', seller_address: '', seller_license_no: '',
+  customer_care_details: '', disclaimer: '',
 };
 
 // ── Steps Config ───────────────────────────────────────
@@ -86,6 +99,24 @@ export function ProductWizard({ product }: ProductWizardProps) {
         status: product.status || 'DRAFT',
         is_featured: product.is_featured || false,
         tags: product.tags?.map((t: any) => t.tag || t) || [],
+        // Highlights
+        product_type: product.product_type || '',
+        model_name: product.model_name || '',
+        fragrance: product.fragrance || '',
+        item_form: product.item_form || '',
+        key_features: product.key_features || '',
+        packaging_type: product.packaging_type || '',
+        material_type_free: product.material_type_free || '',
+        ingredients: product.ingredients || '',
+        usage_instruction: product.usage_instruction || '',
+        is_hypoallergenic: product.is_hypoallergenic || false,
+        // Bangladesh & Specs
+        bsti_approved: product.bsti_approved || false,
+        halal_certified: product.halal_certified || false,
+        vat_applicable: product.vat_applicable || false,
+        made_in_bangladesh: product.made_in_bangladesh || false,
+        country_of_origin: product.country_of_origin || 'Bangladesh',
+        shelf_life: product.shelf_life || '',
       });
 
       if (product.variants && product.variants.length > 0) {
@@ -107,6 +138,13 @@ export function ProductWizard({ product }: ProductWizardProps) {
         meta_title: product.meta_title || '',
         meta_description: product.meta_description || '',
         keywords: product.keywords || '',
+        manufacturer_name: product.manufacturer_name || '',
+        manufacturer_address: product.manufacturer_address || '',
+        seller_name: product.seller_name || '',
+        seller_address: product.seller_address || '',
+        seller_license_no: product.seller_license_no || '',
+        customer_care_details: product.customer_care_details || '',
+        disclaimer: product.disclaimer || '',
       });
 
       if (product.images && product.images.length > 0) {
@@ -232,6 +270,34 @@ export function ProductWizard({ product }: ProductWizardProps) {
       meta_title: seo.meta_title?.trim() || undefined,
       meta_description: seo.meta_description?.trim() || undefined,
       keywords: seo.keywords?.trim() || undefined,
+      // Highlights
+      product_type: basicInfo.product_type?.trim() || undefined,
+      model_name: basicInfo.model_name?.trim() || undefined,
+      fragrance: basicInfo.fragrance?.trim() || undefined,
+      item_form: basicInfo.item_form || undefined,
+      key_features: basicInfo.key_features?.trim() || undefined,
+      packaging_type: basicInfo.packaging_type || undefined,
+      material_type_free: basicInfo.material_type_free?.trim() || undefined,
+      ingredients: basicInfo.ingredients?.trim() || undefined,
+      usage_instruction: basicInfo.usage_instruction?.trim() || undefined,
+      is_hypoallergenic: basicInfo.is_hypoallergenic || undefined,
+      // Specifications
+      country_of_origin: basicInfo.country_of_origin?.trim() || undefined,
+      shelf_life: basicInfo.shelf_life?.trim() || undefined,
+      // Manufacturer
+      manufacturer_name: seo.manufacturer_name?.trim() || undefined,
+      manufacturer_address: seo.manufacturer_address?.trim() || undefined,
+      // Seller & Legal
+      seller_name: seo.seller_name?.trim() || undefined,
+      seller_address: seo.seller_address?.trim() || undefined,
+      seller_license_no: seo.seller_license_no?.trim() || undefined,
+      customer_care_details: seo.customer_care_details?.trim() || undefined,
+      disclaimer: seo.disclaimer?.trim() || undefined,
+      // Bangladesh Compliance
+      bsti_approved: basicInfo.bsti_approved || undefined,
+      halal_certified: basicInfo.halal_certified || undefined,
+      vat_applicable: basicInfo.vat_applicable || undefined,
+      made_in_bangladesh: basicInfo.made_in_bangladesh || undefined,
       variants: variants.map((v) => {
         const variant: any = {
           name: v.name?.trim() || (v.quantity && v.unit ? `${v.quantity} ${UNIT_LABELS[v.unit as UnitType] || v.unit}` : 'Standard'),

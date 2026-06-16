@@ -1,15 +1,26 @@
 /**
  * SeoStep — Step 4 of product creation wizard (optional)
  * SEO title, meta description, keywords, Google preview
+ * + Manufacturer Information + Seller & Legal Information
  */
 'use client';
 
-import { Globe, Search } from 'lucide-react';
+import { Globe, Factory, Scale } from 'lucide-react';
+import { CollapsibleSection } from './CollapsibleSection';
 
 export interface SeoValues {
   meta_title: string;
   meta_description: string;
   keywords: string;
+  // Manufacturer
+  manufacturer_name: string;
+  manufacturer_address: string;
+  // Seller & Legal
+  seller_name: string;
+  seller_address: string;
+  seller_license_no: string;
+  customer_care_details: string;
+  disclaimer: string;
 }
 
 interface SeoStepProps {
@@ -129,6 +140,100 @@ export function SeoStep({ values, productName, slug, onChange }: SeoStepProps) {
           </div>
         </div>
       </div>
+
+      {/* Manufacturer Information (collapsible) */}
+      <CollapsibleSection
+        title="Manufacturer Information"
+        subtitle="Manufacturer details for compliance"
+        icon={<Factory size={16} className="text-blue-500" />}
+        gradientFrom="from-blue-50"
+      >
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-1.5">Manufacturer Name</label>
+          <input
+            value={values.manufacturer_name}
+            onChange={(e) => update('manufacturer_name', e.target.value)}
+            placeholder="e.g., ACI Limited, Unilever Bangladesh"
+            className={inputOk}
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-1.5">Manufacturer Address</label>
+          <textarea
+            value={values.manufacturer_address}
+            onChange={(e) => update('manufacturer_address', e.target.value)}
+            rows={2}
+            placeholder="Full manufacturer address"
+            className={`${inputOk} resize-none`}
+          />
+        </div>
+      </CollapsibleSection>
+
+      {/* Seller & Legal Information (collapsible) */}
+      <CollapsibleSection
+        title="Seller & Legal Information"
+        subtitle="Seller details and legal notices"
+        icon={<Scale size={16} className="text-orange-500" />}
+        gradientFrom="from-orange-50"
+      >
+        {/* Row 1: Seller Name + License No */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Seller Name</label>
+            <input
+              value={values.seller_name}
+              onChange={(e) => update('seller_name', e.target.value)}
+              placeholder="Seller or distributor name"
+              className={inputOk}
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Seller License No.</label>
+            <input
+              value={values.seller_license_no}
+              onChange={(e) => update('seller_license_no', e.target.value)}
+              placeholder="Trade/BSTI license number"
+              className={inputOk}
+            />
+          </div>
+        </div>
+
+        {/* Row 2: Seller Address */}
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-1.5">Seller Address</label>
+          <textarea
+            value={values.seller_address}
+            onChange={(e) => update('seller_address', e.target.value)}
+            rows={2}
+            placeholder="Full seller address"
+            className={`${inputOk} resize-none`}
+          />
+        </div>
+
+        {/* Row 3: Customer Care */}
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-1.5">Customer Care Details</label>
+          <textarea
+            value={values.customer_care_details}
+            onChange={(e) => update('customer_care_details', e.target.value)}
+            rows={2}
+            placeholder="Email: support@..., Phone: 16xxx, Hours: 9am-6pm"
+            className={`${inputOk} resize-none`}
+          />
+        </div>
+
+        {/* Row 4: Disclaimer */}
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-1.5">Disclaimer</label>
+          <textarea
+            value={values.disclaimer}
+            onChange={(e) => update('disclaimer', e.target.value)}
+            rows={3}
+            placeholder="Legal disclaimer or product notice..."
+            className={`${inputOk} resize-none`}
+          />
+        </div>
+      </CollapsibleSection>
     </div>
   );
 }

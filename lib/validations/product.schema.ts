@@ -90,6 +90,24 @@ export const basicInfoSchema = z.object({
   status: z.enum(['ACTIVE', 'DRAFT', 'ARCHIVED']).default('DRAFT'),
   is_featured: z.boolean().default(false),
   tags: z.array(z.enum(ALLOWED_TAGS as [string, ...string[]])).default([]),
+  // Highlights
+  product_type: z.string().optional().default(''),
+  model_name: z.string().optional().default(''),
+  fragrance: z.string().optional().default(''),
+  item_form: z.string().optional().default(''),
+  key_features: z.string().optional().default(''),
+  packaging_type: z.string().optional().default(''),
+  material_type_free: z.string().optional().default(''),
+  ingredients: z.string().optional().default(''),
+  usage_instruction: z.string().optional().default(''),
+  is_hypoallergenic: z.boolean().optional().default(false),
+  // Bangladesh & Specs
+  bsti_approved: z.boolean().optional().default(false),
+  halal_certified: z.boolean().optional().default(false),
+  vat_applicable: z.boolean().optional().default(false),
+  made_in_bangladesh: z.boolean().optional().default(false),
+  country_of_origin: z.string().optional().default('Bangladesh'),
+  shelf_life: z.string().optional().default(''),
 });
 
 export type BasicInfoFormData = z.infer<typeof basicInfoSchema>;
@@ -100,6 +118,15 @@ export const seoSchema = z.object({
   meta_title: z.string().max(60, 'Meta title must be 60 characters or less').optional().default(''),
   meta_description: z.string().max(160, 'Meta description must be 160 characters or less').optional().default(''),
   keywords: z.string().optional().default(''),
+  // Manufacturer
+  manufacturer_name: z.string().optional().default(''),
+  manufacturer_address: z.string().optional().default(''),
+  // Seller & Legal
+  seller_name: z.string().optional().default(''),
+  seller_address: z.string().optional().default(''),
+  seller_license_no: z.string().optional().default(''),
+  customer_care_details: z.string().optional().default(''),
+  disclaimer: z.string().optional().default(''),
 });
 
 export type SeoFormData = z.infer<typeof seoSchema>;
@@ -123,6 +150,34 @@ export const createProductSchema = z.object({
   keywords: z.string().optional(),
   // Tags
   tags: z.array(z.string()).optional(),
+  // Highlights
+  product_type: z.string().optional(),
+  model_name: z.string().optional(),
+  fragrance: z.string().optional(),
+  item_form: z.string().optional(),
+  key_features: z.string().optional(),
+  packaging_type: z.string().optional(),
+  material_type_free: z.string().optional(),
+  ingredients: z.string().optional(),
+  usage_instruction: z.string().optional(),
+  is_hypoallergenic: z.boolean().optional(),
+  // Specifications
+  country_of_origin: z.string().optional(),
+  shelf_life: z.string().optional(),
+  // Manufacturer
+  manufacturer_name: z.string().optional(),
+  manufacturer_address: z.string().optional(),
+  // Seller & Legal
+  seller_name: z.string().optional(),
+  seller_address: z.string().optional(),
+  seller_license_no: z.string().optional(),
+  customer_care_details: z.string().optional(),
+  disclaimer: z.string().optional(),
+  // Bangladesh Compliance
+  bsti_approved: z.boolean().optional(),
+  halal_certified: z.boolean().optional(),
+  vat_applicable: z.boolean().optional(),
+  made_in_bangladesh: z.boolean().optional(),
 });
 
 export type CreateProductFormData = z.infer<typeof createProductSchema>;

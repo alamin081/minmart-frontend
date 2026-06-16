@@ -190,6 +190,35 @@ export interface Product {
   variants?: ProductVariant[];
   /** Product tags (e.g., organic, new, bestseller) */
   tags?: { id: number; tag: string; created_at: string }[];
+
+  // ─── Product Highlights ────────────────────────────────
+  product_type?: string;
+  model_name?: string;
+  fragrance?: string;
+  item_form?: string;
+  key_features?: string;
+  packaging_type?: string;
+  material_type_free?: string;
+  ingredients?: string;
+  usage_instruction?: string;
+  is_hypoallergenic?: boolean;
+  // ─── Specifications ────────────────────────────────────
+  country_of_origin?: string;
+  shelf_life?: string;
+  // ─── Manufacturer ──────────────────────────────────────
+  manufacturer_name?: string;
+  manufacturer_address?: string;
+  // ─── Seller & Legal ────────────────────────────────────
+  seller_name?: string;
+  seller_address?: string;
+  seller_license_no?: string;
+  disclaimer?: string;
+  customer_care_details?: string;
+  // ─── Bangladesh Compliance ─────────────────────────────
+  bsti_approved?: boolean;
+  halal_certified?: boolean;
+  vat_applicable?: boolean;
+  made_in_bangladesh?: boolean;
 }
 
 export interface Brand {
@@ -261,6 +290,10 @@ export interface Category {
   parent?: Category;
   children?: Category[];
   products?: Product[];
+  /** Hierarchical path from API, e.g. "home/home-needs/bucket-tub" */
+  path?: string;
+  /** Tree depth level (1=root) from API */
+  level?: number;
   created_at: string;
   updated_at: string;
 }
@@ -309,6 +342,34 @@ export interface CreateProductRequest {
   meta_title?: string;
   meta_description?: string;
   keywords?: string;
+  // ─── Product Highlights ────────────────────────────────
+  product_type?: string;
+  model_name?: string;
+  fragrance?: string;
+  item_form?: string;
+  key_features?: string;
+  packaging_type?: string;
+  material_type_free?: string;
+  ingredients?: string;
+  usage_instruction?: string;
+  is_hypoallergenic?: boolean;
+  // ─── Specifications ────────────────────────────────────
+  country_of_origin?: string;
+  shelf_life?: string;
+  // ─── Manufacturer ──────────────────────────────────────
+  manufacturer_name?: string;
+  manufacturer_address?: string;
+  // ─── Seller & Legal ────────────────────────────────────
+  seller_name?: string;
+  seller_address?: string;
+  seller_license_no?: string;
+  disclaimer?: string;
+  customer_care_details?: string;
+  // ─── Bangladesh Compliance ─────────────────────────────
+  bsti_approved?: boolean;
+  halal_certified?: boolean;
+  vat_applicable?: boolean;
+  made_in_bangladesh?: boolean;
   // Simple product fields (required when no variants)
   sku?: string;
   price?: number;
