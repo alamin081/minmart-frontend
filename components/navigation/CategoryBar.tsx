@@ -1,32 +1,41 @@
 /**
  * ============================================================
  * Category Bar — Horizontal L1 category navigation
- * Supports both Link-based routing AND callback-based filtering
+ * Route-based: "All" → homepage, L1 categories → /categories/[slug]
+ * Active state determined by current pathname
  * ============================================================
  */
 
 'use client';
 
 import { useRef } from 'react';
-import { useCategories } from '@/modules/catalog/hooks';
+import { useRouter, usePathname } from 'next/navigation';
+import { useCategoryTree } from '@/modules/catalog/hooks';
+import type { Category } from '@/types/product.types';
 
-interface CategoryBarProps {
-  /** When provided, uses callback-based filtering instead of routing */
-  selectedCategoryId?: number | undefined;
-  onCategorySelect?: (id: number | undefined) => void;
-}
-
-export function CategoryBar({ selectedCategoryId, onCategorySelect }: CategoryBarProps) {
-  const { data: categories = [], isLoading } = useCategories();
+export function CategoryBar() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { data: categories = [], isLoading } = useCategoryTree();
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // Filter to root level categories only
-  const rootCategories = categories.filter((c: any) => !c.parent && c.is_active !== false);
+  // Tree API returns L1 roots at top level — just filter active ones
+  const rootCategories = (categories as Category[]).filter(
+    (c) => c.is_active !== false
+  );
 
-  const handleSelect = (id: number | undefined) => {
-    if (onCategorySelect) {
-      onCategorySelect(id);
-    }
+  // Determine active state from URL
+  const isHomePage = pathname === '/';
+  const currentSlug = pathname.startsWith('/categories/')
+    ? pathname.split('/categories/')[1]?.split('?')[0]
+    : null;
+
+  const handleAllClick = () => {
+    router.push('/');
+  };
+
+  const handleCategoryClick = (cat: Category) => {
+    router.push(`/categories/${cat.slug}`);
   };
 
   return (
@@ -37,9 +46,9 @@ export function CategoryBar({ selectedCategoryId, onCategorySelect }: CategoryBa
       <div className="max-w-[1440px] mx-auto flex items-center gap-2 w-full justify-center">
         {/* All button */}
         <button
-          onClick={() => handleSelect(undefined)}
+          onClick={handleAllClick}
           className={`flex-shrink-0 px-4 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap ${
-            selectedCategoryId === undefined
+            isHomePage
               ? 'bg-pink-500 text-white shadow-sm'
               : 'text-gray-600 hover:bg-pink-50 hover:text-pink-600'
           }`}
@@ -52,12 +61,12 @@ export function CategoryBar({ selectedCategoryId, onCategorySelect }: CategoryBa
             <div key={idx} className="w-16 h-7 bg-gray-100 rounded-full animate-pulse flex-shrink-0" />
           ))
         ) : (
-          rootCategories.map((cat: any) => {
-            const isActive = selectedCategoryId === cat.id;
+          rootCategories.map((cat) => {
+            const isActive = currentSlug === cat.slug;
             return (
               <button
                 key={cat.id}
-                onClick={() => handleSelect(cat.id)}
+                onClick={() => handleCategoryClick(cat)}
                 className={`flex-shrink-0 px-4 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap ${
                   isActive
                     ? 'bg-pink-500 text-white shadow-sm'

@@ -1,31 +1,30 @@
 /**
  * ============================================================
- * Home Page — Client-side category filtering
- * Single API call for products, client-side grouping by category
+ * Home Page — "All" view with category-wise product sections
+ * No inline category filtering — L1 categories route to
+ * /categories/[slug] via CategoryBar
  * ============================================================
  */
 
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Loader2, ChevronRight, ChevronLeft } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { productApi } from '@/lib/api';
 import { categoryApi } from '@/lib/api/category.api';
 import { StorefrontShell } from '@/components/layouts/StorefrontShell';
 import { ProductCard } from '@/modules/products/components/ProductCard';
 import { FeaturedCollections } from '@/components/shared/FeaturedCollections';
-import { CategoryIcons } from '@/components/shared/CategoryIcons';
-import { SubcategoryBar } from '@/components/navigation/SubcategoryBar';
+import { getAllDescendantIds } from '@/utils/category-tree.utils';
 import type { Product, Category } from '@/types/product.types';
 
 export default function HomePage() {
-  // ── Category state ──────────────────────────────────
-  const [selectedCategoryId, setSelectedCategoryId] = useState<number | undefined>(undefined);
-  const [selectedSubId, setSelectedSubId] = useState<number | undefined>(undefined);
+  const router = useRouter();
+
+  // ── Data state ──────────────────────────────────────
   const [categoryTree, setCategoryTree] = useState<Category[]>([]);
   const [catLoading, setCatLoading] = useState(true);
-
-  // ── Products state ──────────────────────────────────
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [prodLoading, setProdLoading] = useState(true);
 
@@ -77,145 +76,53 @@ export default function HomePage() {
     [categoryTree]
   );
 
-  const selectedCategory = useMemo(
-    () => rootCategories.find((c) => c.id === selectedCategoryId),
-    [rootCategories, selectedCategoryId]
-  );
-
-  const subcategories = useMemo(
-    () => (selectedCategory?.children || []).filter((c) => c.is_active !== false),
-    [selectedCategory]
-  );
-
-  // Effective filter
-  const effectiveCategoryId = selectedSubId || selectedCategoryId;
-
-  // Collect all descendant IDs for a category (to include subcategory products)
-  const getCategoryIds = useCallback((catId: number): number[] => {
-    const ids = [catId];
-    const cat = rootCategories.find((c) => c.id === catId);
-    if (cat?.children) {
-      cat.children.forEach((child) => {
-        ids.push(child.id);
-        if (child.children) child.children.forEach((gc) => ids.push(gc.id));
-      });
-    }
-    return ids;
-  }, [rootCategories]);
-
-  // Filtered products
-  const filteredProducts = useMemo(() => {
-    if (!effectiveCategoryId) return allProducts;
-    const ids = getCategoryIds(effectiveCategoryId);
-    return allProducts.filter((p) => p.category_id && ids.includes(p.category_id));
-  }, [allProducts, effectiveCategoryId, getCategoryIds]);
-
-  // Products grouped by L1 category (for "All" homepage sections)
+  // Products grouped by L1 category (client-side, NO extra API calls)
   const productsByCategory = useMemo(() => {
     const map = new Map<number, Product[]>();
     rootCategories.forEach((cat) => {
-      const ids = getCategoryIds(cat.id);
+      const ids = getAllDescendantIds(cat);
       const catProducts = allProducts.filter((p) => p.category_id && ids.includes(p.category_id));
       if (catProducts.length > 0) map.set(cat.id, catProducts);
     });
     return map;
-  }, [allProducts, rootCategories, getCategoryIds]);
-
-  // ── Handlers ────────────────────────────────────────
-  const handleCategorySelect = (id: number | undefined) => {
-    setSelectedCategoryId(id);
-    setSelectedSubId(undefined);
-  };
-
-  const isAllView = selectedCategoryId === undefined;
+  }, [allProducts, rootCategories]);
 
   return (
-    <StorefrontShell
-      selectedCategoryId={selectedCategoryId}
-      onCategorySelect={handleCategorySelect}
-      subcategorySlot={
-        selectedCategory && subcategories.length > 0 ? (
-          <SubcategoryBar
-            parentCategory={selectedCategory}
-            subcategories={subcategories}
-            selectedSubId={selectedSubId}
-            onSelect={setSelectedSubId}
-          />
-        ) : undefined
-      }
-    >
+    <StorefrontShell>
       <div className="w-full max-w-[1440px] mx-auto px-3 sm:px-4">
 
-        {isAllView ? (
-          /* ─── ALL VIEW ─── */
-          <>
-            {/* Category Icons */}
-            {!catLoading && rootCategories.length > 0 && (
-              <CategoryIcons categories={rootCategories} onSelect={handleCategorySelect} />
-            )}
+        {/* Featured Collections */}
+        <FeaturedCollections />
 
-            {/* Featured Collections */}
-            <FeaturedCollections />
+        {/* Category-wise product rows (client-side grouped, NO extra API calls) */}
+        {rootCategories.map((cat) => {
+          const catProducts = productsByCategory.get(cat.id);
+          if (!catProducts || catProducts.length === 0) return null;
+          return (
+            <CategorySection
+              key={cat.id}
+              category={cat}
+              products={catProducts}
+              onSeeAll={() => router.push(`/categories/${cat.slug}`)}
+            />
+          );
+        })}
 
-            {/* Category-wise product rows (client-side grouped, NO extra API calls) */}
-            {rootCategories.map((cat) => {
-              const catProducts = productsByCategory.get(cat.id);
-              if (!catProducts || catProducts.length === 0) return null;
-              return (
-                <CategorySection
-                  key={cat.id}
-                  category={cat}
-                  products={catProducts}
-                  onSeeAll={() => handleCategorySelect(cat.id)}
-                />
-              );
-            })}
-
-            {/* All Products */}
-            <section className="py-4">
-              <h2 className="text-base font-bold text-gray-900 mb-3 px-1">All Products</h2>
-              {prodLoading ? <SkeletonGrid count={12} /> : (
-                <>
-                  {allProducts.length === 0 ? (
-                    <EmptyState message="No products available yet" />
-                  ) : (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2 sm:gap-3">
-                      {allProducts.map((p) => <ProductCard key={p.id} product={p} />)}
-                    </div>
-                  )}
-                </>
+        {/* All Products */}
+        <section className="py-4">
+          <h2 className="text-base font-bold text-gray-900 mb-3 px-1">All Products</h2>
+          {prodLoading ? <SkeletonGrid count={12} /> : (
+            <>
+              {allProducts.length === 0 ? (
+                <EmptyState message="No products available yet" />
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2 sm:gap-3">
+                  {allProducts.map((p) => <ProductCard key={p.id} product={p} />)}
+                </div>
               )}
-            </section>
-          </>
-        ) : (
-          /* ─── CATEGORY VIEW ─── */
-          <section className="py-4">
-            <div className="flex items-center justify-between mb-4 px-1">
-              <div>
-                <h1 className="text-lg font-bold text-gray-900">
-                  {selectedCategory?.name || 'Products'}
-                </h1>
-                {!prodLoading && (
-                  <p className="text-xs text-gray-400 mt-0.5">
-                    {filteredProducts.length} product{filteredProducts.length !== 1 ? 's' : ''}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            {prodLoading ? <SkeletonGrid count={12} /> : filteredProducts.length > 0 ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2 sm:gap-3">
-                {filteredProducts.map((p) => <ProductCard key={p.id} product={p} />)}
-              </div>
-            ) : (
-              <EmptyState
-                message={`No products in "${selectedCategory?.name}" yet`}
-                actionLabel="Browse All Products"
-                onAction={() => handleCategorySelect(undefined)}
-              />
-            )}
-          </section>
-        )}
+            </>
+          )}
+        </section>
       </div>
     </StorefrontShell>
   );
@@ -226,11 +133,6 @@ export default function HomePage() {
 function CategorySection({ category, products, onSeeAll }: {
   category: Category; products: Product[]; onSeeAll: () => void;
 }) {
-  const scrollRef = useCallback((node: HTMLDivElement | null) => {
-    // store ref for scroll
-    if (node) (node as any).__scrollRef = node;
-  }, []);
-
   return (
     <section className="py-3">
       <div className="flex items-center justify-between mb-2 px-1">

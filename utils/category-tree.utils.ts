@@ -1,11 +1,16 @@
 /**
  * Category Tree Utilities — Pure helper functions
- * Re-exports core utils from catalog module + adds tree-specific helpers
+ * Re-exports core utils from catalog module + adds storefront-specific helpers
+ *
+ * The storefront uses the `Category` type from product.types where `children`
+ * is optional (children?: Category[]). The admin module uses `CategoryTreeNode`
+ * where children is always present. Both sets of utilities coexist here.
  */
 
+import type { Category } from '@/types/product.types';
 import type { CategoryTreeNode, CategoryStats } from '@/modules/catalog/types/category.types';
 
-// ── Re-export core utils ─────────────────────────────────
+// ── Re-export core utils (admin — CategoryTreeNode) ──────
 export {
   flattenTree,
   collectAllIds,
@@ -17,6 +22,109 @@ export {
   highlightText,
   getDescendantIds,
 } from '@/modules/catalog/utils/category.utils';
+
+
+// ═══════════════════════════════════════════════════════════
+// STOREFRONT UTILITIES (work with Category type)
+// ═══════════════════════════════════════════════════════════
+
+/**
+ * Get all descendant IDs of a category (including itself).
+ * Recursively collects IDs from the entire subtree.
+ *
+ * Example:
+ *   Fresh (id: 1)
+ *     Fresh Vegetables (id: 2)
+ *       Leafy (id: 5)
+ *     Fresh Fruits (id: 3)
+ *
+ *   getAllDescendantIds(fresh) => [1, 2, 5, 3]
+ */
+export function getAllDescendantIds(category: Category): number[] {
+  const ids: number[] = [category.id];
+  if (category.children && category.children.length > 0) {
+    for (const child of category.children) {
+      ids.push(...getAllDescendantIds(child));
+    }
+  }
+  return ids;
+}
+
+/**
+ * Find a category node by ID in a nested tree (storefront Category type).
+ * Recursively searches all levels.
+ */
+export function findCategoryInTree(
+  tree: Category[],
+  id: number,
+): Category | undefined {
+  for (const node of tree) {
+    if (node.id === id) return node;
+    if (node.children && node.children.length > 0) {
+      const found = findCategoryInTree(node.children, id);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Find a category by slug in the tree (any level).
+ */
+export function findCategoryBySlug(
+  tree: Category[],
+  slug: string,
+): Category | undefined {
+  for (const node of tree) {
+    if (node.slug === slug) return node;
+    if (node.children && node.children.length > 0) {
+      const found = findCategoryBySlug(node.children, slug);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Get the ancestor path from root to a target category ID.
+ * Returns an array of categories: [root, ..., parent, target]
+ * Useful for rendering breadcrumbs.
+ */
+export function getCategoryPath(
+  tree: Category[],
+  targetId: number,
+): Category[] {
+  for (const node of tree) {
+    if (node.id === targetId) return [node];
+    if (node.children && node.children.length > 0) {
+      const childPath = getCategoryPath(node.children, targetId);
+      if (childPath.length > 0) {
+        return [node, ...childPath];
+      }
+    }
+  }
+  return [];
+}
+
+/**
+ * Find the L1 root category that contains a given category ID.
+ */
+export function findRootCategoryFor(
+  tree: Category[],
+  categoryId: number,
+): Category | undefined {
+  for (const root of tree) {
+    if (root.id === categoryId) return root;
+    const found = findCategoryInTree(root.children || [], categoryId);
+    if (found) return root;
+  }
+  return undefined;
+}
+
+
+// ═══════════════════════════════════════════════════════════
+// ADMIN UTILITIES (work with CategoryTreeNode type)
+// ═══════════════════════════════════════════════════════════
 
 // ── Depth-based indentation ──────────────────────────────
 
