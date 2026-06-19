@@ -1,8 +1,25 @@
 /**
- * Categories API — CRUD + tree
+ * Categories API — CRUD + tree + optimized page calls
  */
 import apiClient from './client';
-import type { Category, CreateCategoryRequest, UpdateCategoryRequest } from '@/types/product.types';
+import type { Category, CreateCategoryRequest, UpdateCategoryRequest, Product } from '@/types/product.types';
+
+export interface PaginatedProducts {
+  data: Product[];
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  };
+}
+
+export interface CategoryPageData {
+  category: Category;
+  breadcrumb: Category[];
+  subcategoryTree: Category[];
+  products: PaginatedProducts;
+}
 
 export const categoryApi = {
   async getAll() {
@@ -10,8 +27,10 @@ export const categoryApi = {
     return res.data.data || res.data;
   },
 
-  async getTree(): Promise<Category[]> {
-    const res = await apiClient.get('/categories/tree');
+  async getTree(includeProductCount = false): Promise<Category[]> {
+    const res = await apiClient.get('/categories/tree', {
+      params: includeProductCount ? { includeProductCount: 'true' } : undefined,
+    });
     return res.data.data || res.data;
   },
 
@@ -35,9 +54,41 @@ export const categoryApi = {
     return res.data.data || res.data;
   },
 
+  // Backward compatible method (direct products)
   async getProducts(id: number, params?: { page?: number; limit?: number; search?: string }) {
     const res = await apiClient.get(`/categories/${id}/products`, { params });
     const d = res.data;
     return { data: d.data || d, meta: d.meta };
+  },
+
+  // NEW: Get products from category AND all its descendants (slug/id)
+  async getProductsByIdOrSlug(
+    idOrSlug: string | number,
+    params?: {
+      page?: number;
+      limit?: number;
+      sortBy?: string;
+      sortOrder?: string;
+      minPrice?: number;
+      maxPrice?: number;
+      inStock?: boolean;
+      subCategoryId?: number;
+    }
+  ): Promise<PaginatedProducts> {
+    const res = await apiClient.get(`/categories/${idOrSlug}/all-products`, { params });
+    const d = res.data;
+    return { data: d.data || d, meta: d.meta };
+  },
+
+  // NEW: Category page bootstrap (combines category, breadcrumbs, subcategoryTree, first page products)
+  async getPageData(idOrSlug: string | number): Promise<CategoryPageData> {
+    const res = await apiClient.get(`/categories/${idOrSlug}/page-data`);
+    return res.data.data || res.data;
+  },
+
+  // NEW: Breadcrumb lookup by slug or ID
+  async getBreadcrumbs(idOrSlug: string | number): Promise<Category[]> {
+    const res = await apiClient.get(`/categories/${idOrSlug}/breadcrumbs`);
+    return res.data.data || res.data;
   },
 };

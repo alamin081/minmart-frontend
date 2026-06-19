@@ -10,7 +10,7 @@
 
 import { useRef } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { useCategoryTree } from '@/modules/catalog/hooks';
+import { useCategoryTree } from '@/hooks/useCategoryTree';
 import type { Category } from '@/types/product.types';
 
 export function CategoryBar() {
@@ -63,15 +63,20 @@ export function CategoryBar() {
         ) : (
           rootCategories.map((cat) => {
             const isActive = currentSlug === cat.slug;
+            const isEmpty = cat.productCount === 0;
             return (
               <button
                 key={cat.id}
-                onClick={() => handleCategoryClick(cat)}
+                onClick={() => !isEmpty && handleCategoryClick(cat)}
+                disabled={isEmpty}
                 className={`flex-shrink-0 px-4 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap ${
-                  isActive
+                  isEmpty
+                    ? 'text-gray-300 bg-gray-50 opacity-50 cursor-not-allowed pointer-events-none'
+                    : isActive
                     ? 'bg-pink-500 text-white shadow-sm'
                     : 'text-gray-600 hover:bg-pink-50 hover:text-pink-600'
                 }`}
+                title={isEmpty ? 'No products available' : undefined}
               >
                 {cat.name}
               </button>

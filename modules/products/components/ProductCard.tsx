@@ -20,19 +20,19 @@ export const ProductCard = ({ product }: { product: Product }) => {
   const firstImage = product.images?.[0];
   const imageUrl = getProductImageSrc(firstImage) || '/placeholder.png';
 
-  const price = Number(product.price || 0);
-  const discountPrice = product.discount_price ? Number(product.discount_price) : null;
-  const effectivePrice = discountPrice !== null && discountPrice < price ? discountPrice : price;
-  const discountPercent = discountPrice !== null && discountPrice < price
-    ? Math.round(((price - discountPrice) / price) * 100)
+  const activeVariant = product.defaultVariant || product.variants?.find((v) => v.is_default) || product.variants?.[0];
+
+  const price = activeVariant ? Number(activeVariant.compare_at_price || activeVariant.price || 0) : 0;
+  const effectivePrice = activeVariant ? Number(activeVariant.price || 0) : 0;
+  const discountPercent = activeVariant && activeVariant.compare_at_price && activeVariant.compare_at_price > activeVariant.price
+    ? Math.round(((activeVariant.compare_at_price - activeVariant.price) / activeVariant.compare_at_price) * 100)
     : 0;
 
   const addItem = useCartStore((s) => s.addItem);
 
   // Variant info
-  const defaultVariant = product.variants?.find((v) => v.is_default) || product.variants?.[0];
-  const variantLabel = defaultVariant?.quantity && defaultVariant?.unit
-    ? `${defaultVariant.quantity} ${defaultVariant.unit}`
+  const variantLabel = activeVariant?.quantity && activeVariant?.unit
+    ? `${activeVariant.quantity} ${activeVariant.unit}`
     : product.weight
       ? Number(product.weight) < 1 ? `${Number(product.weight) * 1000}g` : `${product.weight} kg`
       : '1 pack';

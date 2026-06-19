@@ -188,6 +188,7 @@ export interface Product {
   images?: ProductImage[];
   inventory?: Inventory[];
   variants?: ProductVariant[];
+  defaultVariant?: ProductVariant;
   /** Product tags (e.g., organic, new, bestseller) */
   tags?: { id: number; tag: string; created_at: string }[];
 
@@ -285,11 +286,13 @@ export interface Category {
   description?: string;
   image_url?: string;
   is_active: boolean;
+  is_featured?: boolean;
   sort_order: number;
   parent_id?: number;
   parent?: Category;
   children?: Category[];
   products?: Product[];
+  productCount?: number;
   /** Hierarchical path from API, e.g. "home/home-needs/bucket-tub" */
   path?: string;
   /** Tree depth level (1=root) from API */

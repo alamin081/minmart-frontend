@@ -1,7 +1,7 @@
 /**
  * ============================================================
  * Category Sidebar — Left navigation for category pages
- * Shows nested subcategory tree with expand/collapse
+ * Shows nested subcategory tree with expand/collapse and product counts
  * Mobile: horizontal scrollable chips
  * ============================================================
  */
@@ -15,6 +15,8 @@ import type { Category } from '@/types/product.types';
 interface CategorySidebarProps {
   /** The L1 root category (from URL slug) */
   rootCategory: Category;
+  /** Custom subcategory tree from bootstrap data */
+  subcategoryTree: Category[];
   /** Currently selected category ID for filtering */
   selectedCategoryId: number;
   /** Callback when a category is clicked */
@@ -23,12 +25,13 @@ interface CategorySidebarProps {
 
 export function CategorySidebar({
   rootCategory,
+  subcategoryTree = [],
   selectedCategoryId,
   onCategorySelect,
 }: CategorySidebarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const children = (rootCategory.children || []).filter(
+  const children = (subcategoryTree || []).filter(
     (c) => c.is_active !== false
   );
 
@@ -96,7 +99,7 @@ export function CategorySidebar({
                   : 'bg-gray-100 text-gray-600 hover:bg-pink-50 hover:text-pink-600'
               }`}
             >
-              {child.name}
+              {child.name} ({child.productCount ?? 0})
             </button>
           ))}
 
@@ -192,6 +195,7 @@ function TreeNode({
   );
   const hasChildren = children.length > 0;
   const isSelected = selectedId === category.id;
+  const isEmpty = category.productCount === 0;
 
   return (
     <div>
@@ -221,13 +225,15 @@ function TreeNode({
         {/* Category name */}
         <button
           onClick={() => onSelect(category.id)}
-          className={`flex-1 text-left py-2 pr-3 text-xs font-medium transition-colors truncate ${
+          className={`flex-1 text-left py-2 pr-3 text-xs font-semibold transition-colors truncate ${
             isSelected
-              ? 'text-pink-700 font-semibold'
+              ? 'text-pink-700 font-bold'
+              : isEmpty
+              ? 'text-gray-400 opacity-60'
               : 'text-gray-600 group-hover:text-gray-900'
           }`}
         >
-          {category.name}
+          {category.name} <span className="text-[10px] text-gray-400 font-normal">({category.productCount ?? 0})</span>
         </button>
       </div>
 
@@ -268,6 +274,7 @@ function MobileTreeNode({
   );
   const hasChildren = children.length > 0;
   const isSelected = selectedId === category.id;
+  const isEmpty = category.productCount === 0;
 
   return (
     <div>
@@ -288,11 +295,13 @@ function MobileTreeNode({
           onClick={() => onSelect(category.id)}
           className={`flex-1 text-left py-2.5 px-2 rounded-lg text-sm transition-all ${
             isSelected
-              ? 'font-semibold text-pink-700 bg-pink-50'
+              ? 'font-bold text-pink-700 bg-pink-50'
+              : isEmpty
+              ? 'text-gray-400 opacity-60'
               : 'text-gray-700 hover:bg-gray-50'
           }`}
         >
-          {category.name}
+          {category.name} <span className="text-xs text-gray-400 font-normal">({category.productCount ?? 0})</span>
         </button>
       </div>
       {expanded && hasChildren && (
