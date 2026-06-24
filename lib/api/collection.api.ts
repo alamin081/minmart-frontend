@@ -75,6 +75,12 @@ export const collectionApi = {
     return res.data.data || res.data;
   },
 
+  /** List ALL collections for admin (including inactive, with product counts) */
+  async getAllForAdmin(): Promise<Collection[]> {
+    const res = await apiClient.get('/collections/admin/all');
+    return res.data.data || res.data;
+  },
+
   /** Get featured collections */
   async getFeatured(): Promise<Collection[]> {
     const res = await apiClient.get('/collections/featured');

@@ -49,3 +49,12 @@ body {
 .scrollbar-none::-webkit-scrollbar {
   display: none;
 }
+
+/* Hide scrollbar utility (for horizontal product rows) */
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}

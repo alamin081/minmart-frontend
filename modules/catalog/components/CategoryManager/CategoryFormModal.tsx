@@ -223,10 +223,23 @@ export function CategoryFormModal({ mode, tree, onClose, onSuccess }: CategoryFo
             acc[key] = val;
             return acc;
           }
-          if (key === 'parent_id' && val === null && isEdit) {
-            acc[key] = null;
+
+          // SAFETY: Only send parent_id during edits if the user actually changed it.
+          // Previously, sending parent_id=null for any edit would cause the backend
+          // to move the category to root — even when the user only toggled a visibility flag.
+          if (key === 'parent_id' && isEdit) {
+            const originalParentId = editingNode?.parent_id ?? null;
+            const newParentId = val === undefined || val === null ? null : Number(val);
+            const originalNumeric = originalParentId === null ? null : Number(originalParentId);
+
+            // Only include parent_id if it actually changed
+            if (newParentId !== originalNumeric) {
+              acc[key] = newParentId;
+            }
+            // If unchanged, omit it entirely — backend won't touch parent
             return acc;
           }
+
           if (val !== undefined && val !== null && val !== '') {
             acc[key] = val;
           }
@@ -250,7 +263,7 @@ export function CategoryFormModal({ mode, tree, onClose, onSuccess }: CategoryFo
         );
       }
     },
-    [isEdit, editingId, createMut, updateMut, handleApiErrors],
+    [isEdit, editingId, editingNode, createMut, updateMut, handleApiErrors],
   );
 
   const handleDelete = useCallback(() => {

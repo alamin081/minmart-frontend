@@ -7,11 +7,10 @@
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { Search, Package, Sparkles, LayoutGrid, SlidersHorizontal } from 'lucide-react';
-import { StorefrontShell } from '@/components/layouts/StorefrontShell';
 import { useCollections } from '@/hooks/use-collections';
 
 export default function CollectionsPage() {
-  const { data: collections, loading, error } = useCollections();
+  const { data: collections = [], isLoading: loading, error } = useCollections();
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'' | 'manual' | 'auto'>('');
 
@@ -24,8 +23,7 @@ export default function CollectionsPage() {
   }, [collections, search, typeFilter]);
 
   return (
-    <StorefrontShell>
-      <div className="max-w-7xl mx-auto px-4 py-6">
+    <div className="max-w-7xl mx-auto px-4 py-6">
         {/* Breadcrumb */}
         <nav className="flex items-center gap-2 text-xs text-gray-400 mb-6">
           <Link href="/" className="hover:text-violet-600 transition-colors">Home</Link>
@@ -88,7 +86,7 @@ export default function CollectionsPage() {
           </div>
         ) : error ? (
           <div className="text-center py-16">
-            <p className="text-sm text-red-500">{error}</p>
+            <p className="text-sm text-red-500">{error?.message || 'Failed to load'}</p>
           </div>
         ) : filtered.length === 0 ? (
           <div className="text-center py-16">
@@ -161,7 +159,6 @@ export default function CollectionsPage() {
           </div>
         )}
       </div>
-    </StorefrontShell>
   );
 }
 

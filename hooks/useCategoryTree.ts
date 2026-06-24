@@ -20,6 +20,27 @@ export function aggregateProductCounts(nodes: Category[]): number {
 
 // Helper function to build category tree on client side using materialized paths
 export function buildClientCategoryTree(categories: Category[]): Category[] {
+  if (categories.length === 0) return [];
+
+  // Check if the backend already returned a nested tree (children populated)
+  const alreadyNested = categories.some(
+    (c) => c.children && c.children.length > 0,
+  );
+
+  if (alreadyNested) {
+    // Backend returned a proper tree — just aggregate counts and sort
+    aggregateProductCounts(categories);
+    const sortNodes = (nodes: Category[]) => {
+      nodes.sort((a, b) => (a.sort_order - b.sort_order) || a.name.localeCompare(b.name));
+      nodes.forEach((n) => {
+        if (n.children && n.children.length > 0) sortNodes(n.children);
+      });
+    };
+    sortNodes(categories);
+    return categories;
+  }
+
+  // Flat list fallback: build tree from materialized paths
   const pathMap = new Map<string, Category & { children: Category[] }>();
   const roots: Category[] = [];
 

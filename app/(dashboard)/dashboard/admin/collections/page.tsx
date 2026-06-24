@@ -3,23 +3,36 @@
  */
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import {
   Plus, Search, Edit, Trash2, Eye, LayoutGrid,
-  RefreshCw, Zap, Hand, Loader2, X, Save, ChevronDown,
+  RefreshCw, Zap, Hand, Loader2, X, Save, ChevronDown, Home,
 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { CollectionRulesBuilder } from '@/components/admin/collections/CollectionRulesBuilder';
 import { CollectionProductManager } from '@/components/admin/collections/CollectionProductManager';
-import { useCollections, useCollectionAdmin } from '@/hooks/use-collections';
+import {
+  useCollectionsAdmin,
+  useCreateCollection,
+  useUpdateCollection,
+  useDeleteCollection,
+  useRefreshCollection,
+} from '@/hooks/use-collections';
+import { useCategories } from '@/modules/catalog/hooks';
 import type { CreateCollectionRequest, CollectionRules, Collection } from '@/lib/api/collection.api';
 
 type ModalMode = 'create' | 'edit' | null;
 
 export default function AdminCollectionsPage() {
-  const { data: collections, loading, error, refetch } = useCollections();
-  const admin = useCollectionAdmin();
+  const { data: collections = [], isLoading: loading, error } = useCollectionsAdmin();
+  const { data: categoriesData } = useCategories();
+  const createMutation = useCreateCollection();
+  const updateMutation = useUpdateCollection();
+  const deleteMutation = useDeleteCollection();
+  const refreshMutation = useRefreshCollection();
+
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'' | 'manual' | 'auto'>('');
   const [deleteTarget, setDeleteTarget] = useState<Collection | null>(null);
@@ -40,6 +53,9 @@ export default function AdminCollectionsPage() {
     is_featured: false,
     display_order: 0,
   });
+
+  // Categories for RulesBuilder
+  const categories = (categoriesData || []).map((c: any) => ({ id: c.id, name: c.name }));
 
   const filtered = collections
     .filter((c) => !search || c.name.toLowerCase().includes(search.toLowerCase()))
@@ -75,32 +91,48 @@ export default function AdminCollectionsPage() {
     e.preventDefault();
     try {
       if (modal === 'create') {
-        await admin.create(form);
+        await createMutation.mutateAsync(form);
       } else if (modal === 'edit' && editCollection) {
-        await admin.update(editCollection.id, form);
+        await updateMutation.mutateAsync({ id: editCollection.id, data: form });
       }
       setModal(null);
-      refetch();
-    } catch {}
+    } catch (err: any) {
+      // toast already handled by mutation hooks
+    }
   };
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
     try {
-      await admin.remove(deleteTarget.id);
+      await deleteMutation.mutateAsync(deleteTarget.id);
       setDeleteTarget(null);
-      refetch();
-    } catch {}
+    } catch (err: any) {
+      // toast already handled by mutation hooks
+    }
   };
 
   const handleRefresh = async (id: number) => {
     setRefreshingId(id);
     try {
-      await admin.refresh(id);
-      refetch();
-    } catch {}
+      await refreshMutation.mutateAsync(id);
+    } catch (err: any) {
+      // toast already handled by mutation hooks
+    }
     setRefreshingId(null);
   };
+
+  const handleToggleFeatured = async (col: Collection) => {
+    try {
+      await updateMutation.mutateAsync({
+        id: col.id,
+        data: { is_featured: !col.is_featured },
+      });
+    } catch (err: any) {
+      // toast already handled by mutation hooks
+    }
+  };
+
+  const isMutating = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
 
   const inputClass =
     'w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100 transition-all';
@@ -127,6 +159,12 @@ export default function AdminCollectionsPage() {
           <Plus size={18} />
           New Collection
         </button>
+      </div>
+
+      {/* Hint */}
+      <div className="bg-violet-50 border border-violet-100 rounded-xl px-4 py-3 text-xs text-violet-700">
+        <Home size={14} className="inline mr-1.5 -mt-0.5" />
+        Collections marked as <strong>&quot;Featured&quot;</strong> will appear on the homepage. Use <strong>display_order</strong> to control the sequence.
       </div>
 
       {/* Toolbar */}
@@ -160,7 +198,8 @@ export default function AdminCollectionsPage() {
               <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-5 py-4">Collection</th>
               <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-5 py-4">Type</th>
               <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-5 py-4">Products</th>
-              <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-5 py-4">Featured</th>
+              <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-5 py-4">Homepage</th>
+              <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-5 py-4">Order</th>
               <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider px-5 py-4">Status</th>
               <th className="text-right text-xs font-semibold text-gray-500 uppercase tracking-wider px-5 py-4">Actions</th>
             </tr>
@@ -172,14 +211,15 @@ export default function AdminCollectionsPage() {
                   <td className="px-5 py-4"><div className="h-4 bg-gray-100 rounded w-40" /></td>
                   <td className="px-5 py-4"><div className="h-5 bg-gray-100 rounded-full w-16" /></td>
                   <td className="px-5 py-4"><div className="h-4 bg-gray-100 rounded w-8" /></td>
-                  <td className="px-5 py-4"><div className="h-4 bg-gray-100 rounded w-6" /></td>
+                  <td className="px-5 py-4"><div className="h-4 bg-gray-100 rounded w-20" /></td>
+                  <td className="px-5 py-4"><div className="h-4 bg-gray-100 rounded w-8" /></td>
                   <td className="px-5 py-4"><div className="h-5 bg-gray-100 rounded-full w-16" /></td>
                   <td className="px-5 py-4"><div className="h-3 bg-gray-100 rounded w-20 ml-auto" /></td>
                 </tr>
               ))
             ) : filtered.length === 0 ? (
               <tr>
-                <td colSpan={6} className="text-center py-16">
+                <td colSpan={7} className="text-center py-16">
                   <LayoutGrid className="mx-auto text-gray-200 mb-3" size={32} />
                   <p className="text-sm font-semibold text-gray-500">No collections found</p>
                   <p className="text-xs text-gray-400 mt-1">Create your first collection to get started</p>
@@ -224,12 +264,29 @@ export default function AdminCollectionsPage() {
                         {col.collection_products?.length || 0}
                       </span>
                     </td>
+                    {/* Homepage (Featured toggle) */}
                     <td className="px-5 py-4">
-                      <span className="text-base">{col.is_featured ? '⭐' : '—'}</span>
+                      <button
+                        onClick={() => handleToggleFeatured(col)}
+                        className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full transition-all cursor-pointer ${
+                          col.is_featured
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
+                            : 'bg-gray-50 text-gray-400 border border-gray-200 hover:bg-gray-100'
+                        }`}
+                      >
+                        <Home size={10} />
+                        {col.is_featured ? 'On Homepage' : 'Hidden'}
+                      </button>
+                    </td>
+                    {/* Display Order */}
+                    <td className="px-5 py-4">
+                      <span className="text-xs font-mono text-gray-500 bg-gray-50 px-2 py-1 rounded">
+                        {col.display_order}
+                      </span>
                     </td>
                     <td className="px-5 py-4">
                       <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-full ${
-                        col.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'
+                        col.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-500'
                       }`}>
                         {col.is_active ? 'Active' : 'Inactive'}
                       </span>
@@ -282,7 +339,7 @@ export default function AdminCollectionsPage() {
                   {/* Expanded product manager for manual collections */}
                   {expandedId === col.id && col.type === 'manual' && (
                     <tr key={`${col.id}-products`}>
-                      <td colSpan={6} className="px-5 py-4 bg-gray-50/50">
+                      <td colSpan={7} className="px-5 py-4 bg-gray-50/50">
                         <CollectionProductManager
                           collectionId={col.id}
                           products={(col.collection_products || []).map((cp) => ({
@@ -290,7 +347,7 @@ export default function AdminCollectionsPage() {
                             display_order: cp.display_order,
                             product: cp.product,
                           }))}
-                          onUpdate={refetch}
+                          onUpdate={() => {}}
                         />
                       </td>
                     </tr>
@@ -393,6 +450,7 @@ export default function AdminCollectionsPage() {
                   <CollectionRulesBuilder
                     value={form.rules}
                     onChange={(rules) => setForm((f) => ({ ...f, rules }))}
+                    categories={categories}
                   />
                 </div>
               )}
@@ -458,10 +516,10 @@ export default function AdminCollectionsPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={admin.loading || !form.name.trim()}
+                  disabled={isMutating || !form.name.trim()}
                   className="flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-violet-600 to-purple-600 text-white rounded-xl text-sm font-bold hover:from-violet-700 hover:to-purple-700 disabled:from-gray-300 disabled:to-gray-300 transition-all shadow-lg shadow-violet-200 disabled:shadow-none"
                 >
-                  {admin.loading ? <Loader2 className="animate-spin" size={16} /> : <Save size={16} />}
+                  {isMutating ? <Loader2 className="animate-spin" size={16} /> : <Save size={16} />}
                   {modal === 'create' ? 'Create' : 'Update'}
                 </button>
               </div>
@@ -477,7 +535,7 @@ export default function AdminCollectionsPage() {
         message={`Are you sure you want to delete "${deleteTarget?.name}"? This action cannot be undone.`}
         confirmText="Delete"
         variant="danger"
-        loading={admin.loading}
+        loading={deleteMutation.isPending}
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}
       />

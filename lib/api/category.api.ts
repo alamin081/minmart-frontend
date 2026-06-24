@@ -34,6 +34,24 @@ export const categoryApi = {
     return res.data.data || res.data;
   },
 
+  /** Get categories visible in the navigation menu (as tree, filtered server-side) */
+  async getMenu(): Promise<Category[]> {
+    const res = await apiClient.get('/categories/menu');
+    return res.data.data || res.data;
+  },
+
+  /** Get categories visible on the homepage (flat list, filtered server-side) */
+  async getHomepage(): Promise<Category[]> {
+    const res = await apiClient.get('/categories/homepage');
+    return res.data.data || res.data;
+  },
+
+  /** Get featured categories (flat list, filtered server-side) */
+  async getFeatured(): Promise<Category[]> {
+    const res = await apiClient.get('/categories/featured');
+    return res.data.data || res.data;
+  },
+
   async getById(id: number): Promise<Category> {
     const res = await apiClient.get(`/categories/${id}`);
     return res.data.data || res.data;

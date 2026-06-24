@@ -288,12 +288,12 @@ export function CollectionRulesBuilder({
         <input
           type="number"
           min={1}
-          max={200}
+          max={100}
           value={rules.limit || 50}
           onChange={(e) => updateLimit(Number(e.target.value) || 50)}
           className={`${inputClass} w-32`}
         />
-        <p className="text-[10px] text-gray-400 mt-1">Maximum products auto-added (1-200)</p>
+        <p className="text-[10px] text-gray-400 mt-1">Maximum 100 products</p>
       </div>
     </div>
   );

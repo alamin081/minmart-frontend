@@ -297,6 +297,23 @@ export interface Category {
   path?: string;
   /** Tree depth level (1=root) from API */
   level?: number;
+
+  // ─── Visibility Flags ──────────────────────────────────
+  /** Show on the homepage categories grid */
+  show_in_homepage?: boolean;
+  /** Show in the site header navigation menu */
+  show_in_menu?: boolean;
+
+  // ─── UI Customization ─────────────────────────────────
+  icon?: string;
+  banner_image?: string;
+  theme_color?: string;
+
+  // ─── SEO ───────────────────────────────────────────────
+  seo_title?: string;
+  seo_description?: string;
+  seo_keywords?: string;
+
   created_at: string;
   updated_at: string;
 }
@@ -426,6 +443,18 @@ export interface CreateCategoryRequest {
   parent_id?: number;
   sort_order?: number;
   is_active?: boolean;
+  // ─── Visibility ────────────────────────────────────────
+  is_featured?: boolean;
+  show_in_homepage?: boolean;
+  show_in_menu?: boolean;
+  // ─── UI Customization ─────────────────────────────────
+  icon?: string;
+  banner_image?: string;
+  theme_color?: string;
+  // ─── SEO ───────────────────────────────────────────────
+  seo_title?: string;
+  seo_description?: string;
+  seo_keywords?: string;
 }
 
 export interface UpdateCategoryRequest extends Partial<CreateCategoryRequest> {}

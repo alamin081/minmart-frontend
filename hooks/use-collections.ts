@@ -1,155 +1,115 @@
 /**
- * useCollections — Hooks for collection data fetching
+ * useCollections — React Query hooks for Collection data fetching & mutations
  */
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   collectionApi,
   type Collection,
   type HomepageCollection,
   type CreateCollectionRequest,
 } from '@/lib/api/collection.api';
+import toast from 'react-hot-toast';
 
-// ─── Homepage collections ───────────────────────────────────
+const COLLECTIONS_KEY = ['collections'] as const;
 
-export function useHomepageCollections(productLimit = 10) {
-  const [data, setData] = useState<HomepageCollection[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const result = await collectionApi.getHomepage(productLimit);
-        if (!cancelled) setData(result);
-      } catch (err: any) {
-        if (!cancelled) setError(err.message || 'Failed to fetch collections');
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [productLimit]);
-
-  return { data, loading, error };
-}
-
-// ─── All collections ────────────────────────────────────────
+// ─── Public: All active collections ─────────────────────────
 
 export function useCollections() {
-  const [data, setData] = useState<Collection[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  return useQuery({
+    queryKey: [...COLLECTIONS_KEY, 'all'],
+    queryFn: () => collectionApi.getAll(),
+    staleTime: 5 * 60_000,
+  });
+}
 
-  const fetch = useCallback(async () => {
-    setLoading(true);
-    try {
-      const result = await collectionApi.getAll();
-      setData(result);
-      setError(null);
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+// ─── Admin: All collections (including inactive) ────────────
 
-  useEffect(() => { fetch(); }, [fetch]);
-
-  return { data, loading, error, refetch: fetch };
+export function useCollectionsAdmin() {
+  return useQuery({
+    queryKey: [...COLLECTIONS_KEY, 'admin'],
+    queryFn: () => collectionApi.getAllForAdmin(),
+    staleTime: 60_000,
+  });
 }
 
 // ─── Single collection by slug ──────────────────────────────
 
 export function useCollection(slug: string) {
-  const [data, setData] = useState<Collection | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!slug) return;
-    let cancelled = false;
-    (async () => {
-      setLoading(true);
-      try {
-        const result = await collectionApi.getBySlug(slug);
-        if (!cancelled) {
-          setData(result);
-          setError(null);
-        }
-      } catch (err: any) {
-        if (!cancelled) setError(err.message || 'Collection not found');
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [slug]);
-
-  return { data, loading, error };
+  return useQuery({
+    queryKey: [...COLLECTIONS_KEY, 'slug', slug],
+    queryFn: () => collectionApi.getBySlug(slug),
+    enabled: !!slug,
+    staleTime: 5 * 60_000,
+  });
 }
 
-// ─── Admin CRUD ─────────────────────────────────────────────
+// ─── Homepage collections (featured + products) ─────────────
 
-export function useCollectionAdmin() {
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+export function useHomepageCollections(productLimit = 10) {
+  return useQuery({
+    queryKey: [...COLLECTIONS_KEY, 'homepage', productLimit],
+    queryFn: () => collectionApi.getHomepage(productLimit),
+    staleTime: 5 * 60_000,
+  });
+}
 
-  const create = useCallback(async (data: CreateCollectionRequest) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const result = await collectionApi.create(data);
-      return result;
-    } catch (err: any) {
-      setError(err.message || 'Failed to create');
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+// ─── Admin Mutations ────────────────────────────────────────
 
-  const update = useCallback(async (id: number, data: Partial<CreateCollectionRequest>) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const result = await collectionApi.update(id, data);
-      return result;
-    } catch (err: any) {
-      setError(err.message || 'Failed to update');
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+export function useCreateCollection() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: CreateCollectionRequest) => collectionApi.create(data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: COLLECTIONS_KEY });
+      toast.success('Collection created');
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || err?.message || 'Failed to create collection');
+    },
+  });
+}
 
-  const remove = useCallback(async (id: number) => {
-    setLoading(true);
-    setError(null);
-    try {
-      await collectionApi.delete(id);
-    } catch (err: any) {
-      setError(err.message || 'Failed to delete');
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+export function useUpdateCollection() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: Partial<CreateCollectionRequest> }) =>
+      collectionApi.update(id, data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: COLLECTIONS_KEY });
+      toast.success('Collection updated');
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || err?.message || 'Failed to update collection');
+    },
+  });
+}
 
-  const refresh = useCallback(async (id: number) => {
-    setLoading(true);
-    setError(null);
-    try {
-      return await collectionApi.refresh(id);
-    } catch (err: any) {
-      setError(err.message || 'Failed to refresh');
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+export function useDeleteCollection() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => collectionApi.delete(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: COLLECTIONS_KEY });
+      toast.success('Collection deleted');
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || err?.message || 'Failed to delete collection');
+    },
+  });
+}
 
-  return { create, update, remove, refresh, loading, error };
+export function useRefreshCollection() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => collectionApi.refresh(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: COLLECTIONS_KEY });
+      toast.success('Collection refreshed');
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || err?.message || 'Failed to refresh collection');
+    },
+  });
 }

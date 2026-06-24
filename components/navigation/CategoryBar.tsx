@@ -19,9 +19,9 @@ export function CategoryBar() {
   const { data: categories = [], isLoading } = useCategoryTree();
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // Tree API returns L1 roots at top level — just filter active ones
+  // Tree API returns L1 roots at top level — filter by active + visible in menu
   const rootCategories = (categories as Category[]).filter(
-    (c) => c.is_active !== false
+    (c) => c.is_active !== false && c.show_in_menu !== false
   );
 
   // Determine active state from URL
