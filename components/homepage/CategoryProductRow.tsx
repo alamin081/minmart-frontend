@@ -22,14 +22,16 @@ export function CategoryProductRow({
     return <CategoryProductRowSkeleton name={category.name} />;
   }
 
-  if (products.length === 0) return null;
+  const rootSlug = category.path ? category.path.split('/')[0] : category.slug;
+  const isSub = (category.level ?? 1) > 1;
+  const targetUrl = isSub ? `/categories/${rootSlug}?sub=${category.id}` : `/categories/${category.slug}`;
 
   return (
     <section className="py-3">
       <div className="flex items-center justify-between mb-2 px-1">
         <h2 className="text-sm font-bold text-gray-900">{category.name}</h2>
         <button
-          onClick={() => router.push(`/categories/${category.slug}`)}
+          onClick={() => router.push(targetUrl)}
           className="flex items-center gap-0.5 text-xs font-bold text-pink-600 hover:text-pink-700 transition-colors cursor-pointer"
         >
           See All <ChevronRight size={14} />

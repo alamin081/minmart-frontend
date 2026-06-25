@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { AlertTriangle, ChevronDown, ChevronUp, Package } from 'lucide-react';
 import { useLowStockAlerts } from '../../hooks/useLowStockAlerts';
 import { useStockSummary } from '../../hooks/useStockSummary';
-import { computeStockState, formatStockDisplay } from '../../utils/inventory.utils';
+import { computeStockState, formatStockDisplay, getInventoryImageSrc } from '../../utils/inventory.utils';
 import { STOCK_STATUS_CONFIG } from '../../constants/inventory.constants';
 import type { StockItem, StockStatus } from '../../types/inventory.types';
 
@@ -85,9 +85,9 @@ export function LowStockAlerts({ onRestock, onShowAllLowStock }: LowStockAlertsP
                     >
                       {/* Product image */}
                       <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0 overflow-hidden">
-                        {item.variant.product.primaryImageUrl ? (
+                        {item.variant?.product?.primaryImageUrl ? (
                           <img
-                            src={item.variant.product.primaryImageUrl}
+                            src={getInventoryImageSrc(item.variant.product.primaryImageUrl)}
                             alt=""
                             className="w-full h-full object-cover"
                           />
@@ -99,7 +99,7 @@ export function LowStockAlerts({ onRestock, onShowAllLowStock }: LowStockAlertsP
                       {/* Product info */}
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-semibold text-gray-800 truncate">
-                          {item.variant.product.name}
+                          {item.variant?.product?.name || 'Unknown Product'}
                         </p>
                         <p className="text-xs text-gray-400">
                           {item.variant.unit_display} · SKU: {item.variant.sku}

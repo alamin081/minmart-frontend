@@ -73,10 +73,14 @@ export function CategoryIconsRow() {
             ? parentNameMap.get(cat.parent_id)
             : null;
 
+          const rootSlug = cat.path ? cat.path.split('/')[0] : cat.slug;
+          const isSub = (cat.level ?? 1) > 1;
+          const targetUrl = isSub ? `/categories/${rootSlug}?sub=${cat.id}` : `/categories/${cat.slug}`;
+
           return (
             <button
               key={cat.id}
-              onClick={() => router.push(`/categories/${cat.slug}`)}
+              onClick={() => router.push(targetUrl)}
               className="flex flex-col items-center gap-1.5 flex-shrink-0 text-center snap-start group cursor-pointer focus:outline-none"
             >
               {/* Icon Container */}

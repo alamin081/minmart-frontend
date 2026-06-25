@@ -5,7 +5,7 @@
 
 import { memo, useCallback } from 'react';
 import { Copy, ChevronLeft, ChevronRight, Layers, ExternalLink, Package, AlertTriangle } from 'lucide-react';
-import { calculateExpiryStatus, getDaysUntilExpiry, calculateBatchPercent, formatShortDate, formatRelativeTime, formatStockDisplay } from '../../utils/inventory.utils';
+import { calculateExpiryStatus, getDaysUntilExpiry, calculateBatchPercent, formatShortDate, formatRelativeTime, formatStockDisplay, getInventoryImageSrc } from '../../utils/inventory.utils';
 import { EXPIRY_STATUS_CONFIG, STOCK_STATUS_CONFIG } from '../../constants/inventory.constants';
 import { BatchStatus, ExpiryStatus, type InventoryBatch, type PaginatedResponse } from '../../types/inventory.types';
 import toast from 'react-hot-toast';
@@ -48,7 +48,7 @@ const BatchRow = memo(function BatchRow({ b }: { b: InventoryBatch }) {
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0 overflow-hidden">
             {b.variant.product.primaryImageUrl ? (
-              <img src={b.variant.product.primaryImageUrl} alt="" className="w-full h-full object-cover" />
+              <img src={getInventoryImageSrc(b.variant.product.primaryImageUrl)} alt="" className="w-full h-full object-cover" />
             ) : (
               <Package size={14} className="text-gray-300" />
             )}

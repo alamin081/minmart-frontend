@@ -48,7 +48,7 @@ function CollectionDetailContent() {
   // Extract products from collection
   const allProducts = useMemo(() => {
     if (!collection?.collection_products) return [];
-    return collection.collection_products
+    return [...collection.collection_products]
       .sort((a, b) => a.display_order - b.display_order)
       .map((cp) => cp.product)
       .filter(Boolean);

@@ -59,6 +59,21 @@ export default function CategoryDetailPage() {
     refetch: refetchPageData,
   } = useCategoryPageData(slug);
 
+  // Redirect subcategory pages to their root category with a ?sub= query parameter
+  // to ensure URL consistency and proper category tree behavior in the sidebar.
+  useEffect(() => {
+    if (pageData?.category && pageData?.breadcrumb && pageData.breadcrumb.length > 1) {
+      const rootCat = pageData.breadcrumb[0];
+      const targetCat = pageData.category;
+      if (targetCat.id !== rootCat.id) {
+        const nextParams = new URLSearchParams(searchParams.toString());
+        nextParams.set('sub', targetCat.id.toString());
+        nextParams.set('page', '1');
+        router.replace(`/categories/${rootCat.slug}?${nextParams.toString()}`);
+      }
+    }
+  }, [pageData, searchParams, router]);
+
   // ── Fetch full category tree (client-side reconstructed) ──
   const {
     data: allCategories = [],
@@ -68,8 +83,17 @@ export default function CategoryDetailPage() {
 
   // Find L1 root category inside our reconstructed client-side tree
   const rootCategory = useMemo(() => {
-    return allCategories.find((c) => c.slug === slug);
-  }, [allCategories, slug]);
+    const directMatch = allCategories.find((c) => c.slug === slug);
+    if (directMatch) return directMatch;
+
+    // If no direct L1 match, it might be a subcategory.
+    // Try to find the root parent from the backend-provided breadcrumbs.
+    if (pageData?.breadcrumb && pageData.breadcrumb.length > 0) {
+      const rootSlug = pageData.breadcrumb[0].slug;
+      return allCategories.find((c) => c.slug === rootSlug);
+    }
+    return undefined;
+  }, [allCategories, slug, pageData]);
 
   // ── Fetch products (based on selected subcategory or active filters) ──
   const isDefaultParams =

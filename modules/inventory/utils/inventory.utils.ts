@@ -204,6 +204,7 @@ export function truncateProductName(
   name: string,
   maxLength: number,
 ): { display: string; isTruncated: boolean } {
+  if (!name) return { display: 'Unknown Product', isTruncated: false };
   if (name.length <= maxLength) return { display: name, isTruncated: false };
   return { display: `${name.slice(0, maxLength)}…`, isTruncated: true };
 }
@@ -260,4 +261,16 @@ export function minutesSince(dateStr: string): number {
   return Math.floor(
     (Date.now() - new Date(dateStr).getTime()) / (1000 * 60),
   );
+}
+
+/**
+ * Resolve inventory product image source to absolute URL using NestJS backend port.
+ */
+export function getInventoryImageSrc(url: string | null | undefined): string {
+  if (!url) return '';
+  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1';
+  const cleanBase = apiBase.endsWith('/') ? apiBase.slice(0, -1) : apiBase;
+  const cleanUrl = url.startsWith('/') ? url : `/${url}`;
+  return `${cleanBase}${cleanUrl}`;
 }

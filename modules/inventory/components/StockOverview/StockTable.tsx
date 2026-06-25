@@ -14,7 +14,7 @@ import {
   ChevronRight,
   Clock,
 } from 'lucide-react';
-import { computeStockState, formatStockDisplay, formatRelativeTime, formatFullDate, truncateProductName } from '../../utils/inventory.utils';
+import { computeStockState, formatStockDisplay, formatRelativeTime, formatFullDate, truncateProductName, getInventoryImageSrc } from '../../utils/inventory.utils';
 import { STOCK_STATUS_CONFIG, PRODUCT_NAME_MAX_CHARS } from '../../constants/inventory.constants';
 import { useUpdateThreshold } from '../../hooks/useStockMutations';
 import type { StockItem, PaginatedResponse } from '../../types/inventory.types';
@@ -80,7 +80,7 @@ function ThresholdCell({ item }: { item: StockItem }) {
         onKeyDown={handleKeyDown}
         min={0}
         className="w-16 px-2 py-1 border border-violet-300 rounded-lg text-sm text-right focus:outline-none focus:ring-2 focus:ring-violet-200"
-        aria-label={`Threshold for ${item.variant.product.name}`}
+        aria-label={`Threshold for ${item.variant?.product?.name || 'Unknown Product'}`}
       />
     );
   }
@@ -119,7 +119,7 @@ const StockRow = memo(function StockRow({
   );
   const statusCfg = STOCK_STATUS_CONFIG[status];
   const { display: productName, isTruncated } = truncateProductName(
-    item.variant.product.name,
+    item.variant?.product?.name || 'Unknown Product',
     PRODUCT_NAME_MAX_CHARS,
   );
 
@@ -137,22 +137,22 @@ const StockRow = memo(function StockRow({
       <td className="px-4 py-3">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center shrink-0 overflow-hidden border border-gray-100">
-            {item.variant.product.primaryImageUrl ? (
+            {item.variant?.product?.primaryImageUrl ? (
               <img
-                src={item.variant.product.primaryImageUrl}
+                src={getInventoryImageSrc(item.variant.product.primaryImageUrl)}
                 alt=""
                 className="w-full h-full object-cover"
               />
             ) : (
               <span className="text-sm font-bold text-gray-300">
-                {item.variant.product.name.charAt(0).toUpperCase()}
+                {(item.variant?.product?.name || '?').charAt(0).toUpperCase()}
               </span>
             )}
           </div>
           <div className="min-w-0">
             <p
               className="text-sm font-semibold text-gray-800 truncate"
-              title={isTruncated ? item.variant.product.name : undefined}
+              title={isTruncated ? item.variant?.product?.name : undefined}
             >
               {productName}
             </p>

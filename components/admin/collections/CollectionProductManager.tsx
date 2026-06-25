@@ -211,7 +211,7 @@ export function CollectionProductManager({
           </div>
         ) : (
           <div className="space-y-1">
-            {products
+            {[...products]
               .sort((a, b) => a.display_order - b.display_order)
               .map((item, index) => {
                 const product = item.product;
