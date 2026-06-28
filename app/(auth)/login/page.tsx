@@ -6,8 +6,8 @@
 
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { authApi } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth.store';
@@ -15,8 +15,11 @@ import { ROLE_DASHBOARD_MAP } from '@/config/navigation';
 import { ROUTES } from '@/config/routes';
 import { getApiErrorMessage } from '@/lib/utils/error';
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectParam = searchParams.get('redirect');
+
   const { login } = useAuthStore();
 
   const [phone, setPhone] = useState('');
@@ -35,8 +38,8 @@ export default function LoginPage() {
       // Store in Zustand (persisted to localStorage)
       login(data.user, data.access_token, data.refresh_token);
 
-      // Redirect based on role
-      const redirectTo = ROLE_DASHBOARD_MAP[data.user.role] || '/';
+      // Redirect based on redirect parameter or role
+      const redirectTo = redirectParam || ROLE_DASHBOARD_MAP[data.user.role] || '/';
       router.push(redirectTo);
     } catch (err: any) {
       setError(getApiErrorMessage(err));
@@ -125,5 +128,19 @@ export default function LoginPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-600" />
+        </div>
+      }
+    >
+      <LoginForm />
+    </Suspense>
   );
 }

@@ -1,11 +1,14 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import { productApi } from '@/lib/api/product.api';
 import { ProductCard } from '@/modules/products/components/ProductCard';
 
 export function AllProductsGrid() {
+  const sentinelRef = useRef<HTMLDivElement>(null);
+
   const {
     data,
     fetchNextPage,
@@ -26,6 +29,28 @@ export function AllProductsGrid() {
   });
 
   const products = data?.pages.flatMap((page) => page.data) || [];
+
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel || !hasNextPage) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasNextPage && !isFetchingNextPage) {
+          fetchNextPage();
+        }
+      },
+      {
+        rootMargin: '100px', // Fetch page slightly before reaching the bottom
+      }
+    );
+
+    observer.observe(sentinel);
+
+    return () => {
+      observer.unobserve(sentinel);
+    };
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   if (isLoading) {
     return (
@@ -82,23 +107,20 @@ export function AllProductsGrid() {
             ))}
           </div>
 
-          {hasNextPage && (
-            <div className="flex justify-center mt-8">
-              <button
-                onClick={() => fetchNextPage()}
-                disabled={isFetchingNextPage}
-                className="px-6 py-2.5 rounded-full border border-gray-200 bg-white text-xs font-bold text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:pointer-events-none transition-all shadow-sm flex items-center gap-2 cursor-pointer"
-              >
-                {isFetchingNextPage ? (
-                  <>
-                    <Loader2 size={14} className="animate-spin text-pink-500" />
-                    Loading More...
-                  </>
-                ) : (
-                  'Load More Products'
-                )}
-              </button>
-            </div>
+          {/* Sentinel element for infinite scroll */}
+          <div ref={sentinelRef} className="h-10 flex items-center justify-center mt-8">
+            {isFetchingNextPage && (
+              <div className="flex items-center gap-2 text-xs font-bold text-gray-500">
+                <Loader2 size={14} className="animate-spin text-pink-500" />
+                Loading More...
+              </div>
+            )}
+          </div>
+
+          {!hasNextPage && products.length > 0 && (
+            <p className="text-center text-[10px] text-gray-400 font-semibold mt-8">
+              You've seen all products
+            </p>
           )}
         </>
       )}

@@ -16,4 +16,6 @@ export const APP_CONFIG = {
   SEARCH_DEBOUNCE_MS: 300,
   TOAST_DURATION_MS: 5000,
   API_TIMEOUT_MS: 15_000,
+  WHATSAPP_NUMBER: '8801755081727', // WhatsApp number for direct orders
+  ORDER_CALL_NUMBER: '01755081727', // Hotline/phone number for direct call orders
 } as const;

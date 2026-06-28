@@ -10,7 +10,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth.store';
 import { ROUTES } from '@/config/routes';
 
@@ -21,16 +21,18 @@ interface AuthGuardProps {
 
 export function AuthGuard({ children, fallbackUrl = ROUTES.LOGIN }: AuthGuardProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const { isAuthenticated, access_token } = useAuthStore();
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
     if (!isAuthenticated || !access_token) {
-      router.replace(fallbackUrl);
+      const redirectParam = pathname ? `?redirect=${encodeURIComponent(pathname)}` : '';
+      router.replace(`${fallbackUrl}${redirectParam}`);
     } else {
       setChecked(true);
     }
-  }, [isAuthenticated, access_token, router, fallbackUrl]);
+  }, [isAuthenticated, access_token, router, fallbackUrl, pathname]);
 
   if (!checked) {
     return (

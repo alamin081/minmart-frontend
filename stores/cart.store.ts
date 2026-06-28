@@ -11,6 +11,8 @@ import { persist } from 'zustand/middleware';
 
 interface CartItemState {
   productId: number;
+  variantId?: number;
+  variantName?: string;
   quantity: number;
   name: string;
   price: number;
@@ -25,8 +27,8 @@ interface CartState {
 
 interface CartActions {
   addItem: (item: CartItemState) => void;
-  removeItem: (productId: number) => void;
-  updateQuantity: (productId: number, quantity: number) => void;
+  removeItem: (productId: number, variantId?: number) => void;
+  updateQuantity: (productId: number, quantity: number, variantId?: number) => void;
   clearCart: () => void;
   toggleCart: () => void;
   setCartOpen: (open: boolean) => void;
@@ -42,11 +44,13 @@ export const useCartStore = create<CartState & CartActions>()(
 
       addItem: (item) =>
         set((state) => {
-          const existing = state.items.find((i) => i.productId === item.productId);
+          const existing = state.items.find(
+            (i) => i.productId === item.productId && i.variantId === item.variantId
+          );
           if (existing) {
             return {
               items: state.items.map((i) =>
-                i.productId === item.productId
+                i.productId === item.productId && i.variantId === item.variantId
                   ? { ...i, quantity: i.quantity + item.quantity }
                   : i,
               ),
@@ -55,15 +59,24 @@ export const useCartStore = create<CartState & CartActions>()(
           return { items: [...state.items, item] };
         }),
 
-      removeItem: (productId) =>
+      removeItem: (productId, variantId) =>
         set((state) => ({
-          items: state.items.filter((i) => i.productId !== productId),
+          items: state.items.filter(
+            (i) =>
+              !(
+                i.productId === productId &&
+                (variantId === undefined ? true : i.variantId === variantId)
+              )
+          ),
         })),
 
-      updateQuantity: (productId, quantity) =>
+      updateQuantity: (productId, quantity, variantId) =>
         set((state) => ({
           items: state.items.map((i) =>
-            i.productId === productId ? { ...i, quantity } : i,
+            i.productId === productId &&
+            (variantId === undefined ? true : i.variantId === variantId)
+              ? { ...i, quantity }
+              : i,
           ),
         })),
 

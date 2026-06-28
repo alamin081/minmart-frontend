@@ -6,9 +6,20 @@ import Link from 'next/link';
 import { productApi } from '@/lib/api/product.api';
 import { inventoryApi } from '@/lib/api/inventory.api';
 import { getProductImageSrc } from '@/modules/catalog/hooks';
-import type { Product, Inventory } from '@/types/product.types';
+import type { Product, Inventory, ProductVariant } from '@/types/product.types';
 import { getStockStatus, getAvailableStock, getDiscountPercent } from '@/types/product.types';
-import { Star, ShoppingCart, Heart, ChevronRight, Minus, Plus, Share2, Shield, Truck, RotateCcw, Package } from 'lucide-react';
+import { Star, ShoppingCart, ShoppingBag, Phone, Heart, ChevronRight, Minus, Plus, Share2, Shield, Truck, RotateCcw, Package } from 'lucide-react';
+import { useCartStore } from '@/stores/cart.store';
+import toast from 'react-hot-toast';
+import { CartToast } from '@/components/feedback/CartToast';
+import { APP_CONFIG } from '@/config/constants';
+import { ROUTES } from '@/config/routes';
+
+const WhatsAppIcon = () => (
+  <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
+    <path d="M12.012 2c-5.506 0-9.989 4.478-9.99 9.984a9.96 9.96 0 001.37 5.028L2 22l5.13-1.346a9.921 9.921 0 004.882 1.28h.005c5.507 0 9.99-4.479 9.99-9.986C22.007 6.479 17.518 2 12.012 2zm6.09 13.985c-.25.707-1.447 1.3-2.008 1.388-.56.09-1.25.163-3.667-.798-2.906-1.155-4.78-4.088-4.925-4.282-.146-.194-1.178-1.558-1.178-2.973 0-1.415.728-2.11 1.02-2.428.29-.318.646-.397.86-.397.215 0 .43.003.62.012.196.008.46-.073.718.553.264.639.902 2.186.98 2.346.079.16.13.347.025.56-.104.212-.158.347-.312.528-.155.18-.323.402-.462.54-.155.155-.318.324-.137.63.18.307.804 1.32 1.722 2.138.749.667 1.382.915 1.722 1.056.34.14.54.118.743-.11.203-.228.874-1.015 1.107-1.362.233-.347.466-.29.789-.173.324.117 2.057 1.011 2.41 1.185.353.173.588.254.674.402.086.147.086.852-.164 1.56z" />
+  </svg>
+);
 
 export default function ProductDetailPage() {
   const params = useParams();
@@ -20,6 +31,9 @@ export default function ProductDetailPage() {
   const [loading, setLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
+  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
+
+  const addItem = useCartStore((s) => s.addItem);
 
   useEffect(() => {
     if (!id) return;
@@ -40,6 +54,13 @@ export default function ProductDetailPage() {
     };
     load();
   }, [id]);
+
+  useEffect(() => {
+    if (product) {
+      const defaultVar = product.defaultVariant || product.variants?.find((v) => v.is_default) || product.variants?.[0];
+      setSelectedVariant(defaultVar || null);
+    }
+  }, [product]);
 
   if (loading) {
     return (
@@ -68,11 +89,105 @@ export default function ProductDetailPage() {
     );
   }
 
-  const stock = getStockStatus(inventory);
-  const available = getAvailableStock(inventory);
-  const discount = getDiscountPercent(Number(product.price), product.discount_price ? Number(product.discount_price) : undefined);
-  const effectivePrice = Number(product.discount_price || product.price);
+  const activeVariant = selectedVariant || product.defaultVariant || product.variants?.find((v) => v.is_default) || product.variants?.[0];
+
+  // Stock filtered by selected variant
+  const variantInventory = activeVariant 
+    ? inventory.filter((inv) => !inv.variant_id || inv.variant_id === activeVariant.id)
+    : inventory;
+
+  const stock = getStockStatus(variantInventory);
+  const available = getAvailableStock(variantInventory);
+
+  const price = activeVariant ? Number(activeVariant.compare_at_price || activeVariant.price || 0) : Number(product.price || 0);
+  const effectivePrice = activeVariant ? Number(activeVariant.price || 0) : Number(product.discount_price || product.price || 0);
+  
+  const discount = activeVariant && activeVariant.compare_at_price && activeVariant.compare_at_price > activeVariant.price
+    ? Math.round(((activeVariant.compare_at_price - activeVariant.price) / activeVariant.compare_at_price) * 100)
+    : getDiscountPercent(Number(product.price), product.discount_price ? Number(product.discount_price) : undefined);
+
   const rating = Number(product.average_rating || 0);
+
+  const handleAddToCart = () => {
+    if (stock === 'OUT_OF_STOCK') return;
+    
+    const variantLabel = activeVariant?.quantity && activeVariant?.unit
+      ? `${activeVariant.quantity} ${activeVariant.unit}`
+      : product.weight
+        ? Number(product.weight) < 1 ? `${Number(product.weight) * 1000}g` : `${product.weight} kg`
+        : '1 pack';
+
+    const imageUrl = getProductImageSrc(product.images?.[0]) || '/placeholder.png';
+
+    addItem({
+      productId: product.id,
+      variantId: activeVariant?.id,
+      variantName: variantLabel,
+      quantity: quantity,
+      name: product.name,
+      price: price,
+      discount_price: effectivePrice,
+      image: imageUrl,
+    });
+
+    toast.custom((t) => <CartToast t={t} />, {
+      id: 'cart-toast',
+      duration: 3000,
+    });
+  };
+
+  const handleBuyNow = () => {
+    if (stock === 'OUT_OF_STOCK') return;
+    
+    const variantLabel = activeVariant?.quantity && activeVariant?.unit
+      ? `${activeVariant.quantity} ${activeVariant.unit}`
+      : product.weight
+        ? Number(product.weight) < 1 ? `${Number(product.weight) * 1000}g` : `${product.weight} kg`
+        : '1 pack';
+
+    const imageUrl = getProductImageSrc(product.images?.[0]) || '/placeholder.png';
+
+    addItem({
+      productId: product.id,
+      variantId: activeVariant?.id,
+      variantName: variantLabel,
+      quantity: quantity,
+      name: product.name,
+      price: price,
+      discount_price: effectivePrice,
+      image: imageUrl,
+    });
+
+    router.push(ROUTES.CHECKOUT);
+  };
+
+  const handleWhatsAppOrder = () => {
+    const variantLabel = activeVariant?.quantity && activeVariant?.unit
+      ? `${activeVariant.quantity} ${activeVariant.unit}`
+      : product.weight
+        ? Number(product.weight) < 1 ? `${Number(product.weight) * 1000}g` : `${product.weight} kg`
+        : '1 pack';
+
+    const currentUrl = typeof window !== 'undefined' ? window.location.href : '';
+    
+    const message = `Hello MinMart! I would like to order:
+- *Product*: ${product.name}
+- *Variant*: ${variantLabel}
+- *Quantity*: ${quantity}
+- *Price*: ৳${effectivePrice}
+- *Total*: ৳${effectivePrice * quantity}
+- *Link*: ${currentUrl}`;
+
+    const whatsappUrl = `https://wa.me/${APP_CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+    window.open(whatsappUrl, '_blank');
+  };
+
+  const handleCallOrder = () => {
+    toast.success(`Please call us at ${APP_CONFIG.ORDER_CALL_NUMBER} to place your order!`, {
+      duration: 5000,
+    });
+    window.location.href = `tel:${APP_CONFIG.ORDER_CALL_NUMBER}`;
+  };
 
   // Get current image
   const images = product.images || [];
@@ -157,7 +272,7 @@ export default function ProductDetailPage() {
               </div>
               <span className="text-sm text-gray-500">{rating.toFixed(1)} ({product.total_reviews} reviews)</span>
               <span className="text-xs text-gray-300">|</span>
-              <span className="text-sm text-gray-500 font-mono uppercase">SKU: {product.sku}</span>
+              <span className="text-sm text-gray-500 font-mono uppercase">SKU: {activeVariant?.sku || product.sku}</span>
             </div>
 
             {/* Price */}
@@ -166,12 +281,45 @@ export default function ProductDetailPage() {
                 <span className="text-3xl font-bold text-emerald-600">৳{Number(effectivePrice).toLocaleString()}</span>
                 {discount > 0 && (
                   <>
-                    <span className="text-lg text-gray-400 line-through">৳{Number(product.price).toLocaleString()}</span>
+                    <span className="text-lg text-gray-400 line-through">৳{Number(price).toLocaleString()}</span>
                     <span className="text-sm font-bold text-red-500 bg-red-50 px-2 py-0.5 rounded-full">{discount}% OFF</span>
                   </>
                 )}
               </div>
             </div>
+
+            {/* Variant Selector */}
+            {product.variants && product.variants.length > 1 && (
+              <div className="mt-6">
+                <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2.5">Select Option</h3>
+                <div className="flex flex-wrap gap-2">
+                  {product.variants.map((v) => {
+                    const label = v.quantity && v.unit
+                      ? `${v.quantity} ${v.unit}`
+                      : v.name || '1 pack';
+                    const isSelected = v.id === activeVariant?.id;
+                    const vPrice = Number(v.price || 0);
+                    return (
+                      <button
+                        key={v.id}
+                        onClick={() => {
+                          setSelectedVariant(v);
+                          setQuantity(1);
+                        }}
+                        className={`px-3 py-1.5 border text-xs font-bold rounded-xl transition-all cursor-pointer flex flex-col items-center min-w-[70px] active:scale-95 ${
+                          isSelected
+                            ? 'border-emerald-500 bg-emerald-50 text-emerald-700 ring-1 ring-emerald-500'
+                            : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+                        }`}
+                      >
+                        <span>{label}</span>
+                        <span className="text-[9px] text-gray-400 font-normal mt-0.5">৳{vPrice.toLocaleString()}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* Stock Status */}
             <div className="mt-4 flex items-center gap-3">
@@ -189,27 +337,70 @@ export default function ProductDetailPage() {
               </div>
             )}
 
-            {/* Quantity + Add to Cart */}
-            <div className="mt-8 flex items-center gap-4">
-              <div className="flex items-center bg-gray-100 rounded-xl overflow-hidden">
-                <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="w-11 h-11 flex items-center justify-center hover:bg-gray-200 transition-colors">
-                  <Minus size={16} />
+            {/* Quantity Selector + Share & Wishlist in a neat row */}
+            <div className="mt-8 flex items-center justify-between border-t border-b border-gray-100 py-4">
+              <div className="flex items-center gap-3">
+                <span className="text-sm font-semibold text-gray-500">Quantity:</span>
+                <div className="flex items-center bg-gray-100 rounded-xl overflow-hidden">
+                  <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="w-10 h-10 flex items-center justify-center hover:bg-gray-200 transition-colors">
+                    <Minus size={14} />
+                  </button>
+                  <span className="w-10 text-center text-sm font-semibold">{quantity}</span>
+                  <button onClick={() => setQuantity(Math.min(available, quantity + 1))} className="w-10 h-10 flex items-center justify-center hover:bg-gray-200 transition-colors">
+                    <Plus size={14} />
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button className="w-10 h-10 rounded-xl border border-gray-200 flex items-center justify-center text-gray-400 hover:border-rose-300 hover:text-rose-500 transition-colors cursor-pointer" title="Add to Wishlist">
+                  <Heart size={16} />
                 </button>
-                <span className="w-12 text-center text-sm font-semibold">{quantity}</span>
-                <button onClick={() => setQuantity(Math.min(available, quantity + 1))} className="w-11 h-11 flex items-center justify-center hover:bg-gray-200 transition-colors">
-                  <Plus size={16} />
+                <button className="w-10 h-10 rounded-xl border border-gray-200 flex items-center justify-center text-gray-400 hover:border-blue-300 hover:text-blue-500 transition-colors cursor-pointer" title="Share Product">
+                  <Share2 size={16} />
                 </button>
               </div>
-              <button disabled={stock === 'OUT_OF_STOCK'}
-                className="flex-1 flex items-center justify-center gap-2 h-11 bg-emerald-600 text-white rounded-xl font-semibold text-sm hover:bg-emerald-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors">
-                <ShoppingCart size={18} />
-                Add to Cart
+            </div>
+
+            {/* 2x2 Grid of Order Options */}
+            <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              {/* Add to Cart (Orange) */}
+              <button 
+                onClick={handleAddToCart}
+                disabled={stock === 'OUT_OF_STOCK'}
+                className="flex items-center justify-center gap-2.5 h-12 bg-[#FF8A00] hover:bg-[#e07a00] active:scale-[0.98] text-white rounded-xl font-bold text-sm transition-all cursor-pointer disabled:bg-gray-300 disabled:cursor-not-allowed shadow-sm"
+              >
+                <ShoppingBag size={18} className="stroke-[2.5]" />
+                ADD TO CART
               </button>
-              <button className="w-11 h-11 rounded-xl border-2 border-gray-200 flex items-center justify-center text-gray-400 hover:border-rose-300 hover:text-rose-500 transition-colors">
-                <Heart size={18} />
+
+              {/* Buy Now (Dark Steel / Black) */}
+              <button 
+                onClick={handleBuyNow}
+                disabled={stock === 'OUT_OF_STOCK'}
+                className="flex items-center justify-center gap-2.5 h-12 bg-[#0B1E1C] hover:bg-[#163330] active:scale-[0.98] text-white rounded-xl font-bold text-sm transition-all cursor-pointer disabled:bg-gray-300 disabled:cursor-not-allowed shadow-sm"
+              >
+                <ShoppingBag size={18} className="stroke-[2.5]" />
+                BUY NOW
               </button>
-              <button className="w-11 h-11 rounded-xl border-2 border-gray-200 flex items-center justify-center text-gray-400 hover:border-blue-300 hover:text-blue-500 transition-colors">
-                <Share2 size={18} />
+
+              {/* Order On WhatsApp (Green) */}
+              <button 
+                onClick={handleWhatsAppOrder}
+                disabled={stock === 'OUT_OF_STOCK'}
+                className="flex items-center justify-center gap-2.5 h-12 bg-[#25D366] hover:bg-[#20ba5a] active:scale-[0.98] text-white rounded-xl font-bold text-sm transition-all cursor-pointer disabled:bg-gray-300 disabled:cursor-not-allowed shadow-sm"
+              >
+                <WhatsAppIcon />
+                Order On WhatsApp
+              </button>
+
+              {/* Call For Order (Blue) */}
+              <button 
+                onClick={handleCallOrder}
+                className="flex items-center justify-center gap-2.5 h-12 bg-[#1A365D] hover:bg-[#102a50] active:scale-[0.98] text-white rounded-xl font-bold text-sm transition-all cursor-pointer shadow-sm"
+              >
+                <Phone size={18} className="stroke-[2.5]" />
+                Call For Order
               </button>
             </div>
 
