@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { StorefrontShell } from '@/components/layouts/StorefrontShell';
 import { useCartStore } from '@/stores/cart.store';
+import { useLocationStore } from '@/stores/location.store';
 import { ROUTES } from '@/config/routes';
 import { APP_CONFIG } from '@/config/constants';
 
@@ -14,6 +15,7 @@ const WhatsAppIcon = () => (
 
 export default function CartPage() {
   const { items, removeItem, updateQuantity, getTotal, clearCart } = useCartStore();
+  const { is_location_set, formatted_address, latitude, longitude, area, city, district, division } = useLocationStore();
 
   const handleWhatsAppOrder = () => {
     if (items.length === 0) return;
@@ -24,7 +26,25 @@ export default function CartPage() {
       itemsText += `${index + 1}. *${item.name}${variantDesc}* × ${item.quantity} — ৳${item.discount_price * item.quantity}\n`;
     });
 
-    const message = `Hello MinMart! I would like to place an order for the following items in my cart:\n\n${itemsText}\n*Total*: ৳${getTotal()}\n\nPlease confirm my order.`;
+    let locationInfo = '';
+    if (is_location_set) {
+      locationInfo += `\n\n*Delivery Location*:`;
+      if (formatted_address) {
+        locationInfo += ` ${formatted_address}`;
+      } else {
+        const parts = [area, city, district, division].filter(Boolean);
+        if (parts.length > 0) {
+          locationInfo += ` ${parts.join(', ')}`;
+        } else {
+          locationInfo += ` Coords (${latitude}, ${longitude})`;
+        }
+      }
+      if (latitude && longitude) {
+        locationInfo += `\n*Google Maps Link*: https://www.google.com/maps?q=${latitude},${longitude}`;
+      }
+    }
+
+    const message = `Hello MinMart! I would like to place an order for the following items in my cart:\n\n${itemsText}\n*Total*: ৳${getTotal()}${locationInfo}\n\nPlease confirm my order.`;
     
     const whatsappUrl = `https://wa.me/${APP_CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
     window.open(whatsappUrl, '_blank');

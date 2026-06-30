@@ -20,3 +20,4 @@ export { productImageApi } from './productImage.api';
 export { variantApi } from './variant.api';
 export { tagApi } from './tag.api';
 export { collectionApi } from './collection.api';
+export { locationApi } from './location.api';

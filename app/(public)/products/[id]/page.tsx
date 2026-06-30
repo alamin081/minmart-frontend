@@ -10,6 +10,7 @@ import type { Product, Inventory, ProductVariant } from '@/types/product.types';
 import { getStockStatus, getAvailableStock, getDiscountPercent } from '@/types/product.types';
 import { Star, ShoppingCart, ShoppingBag, Phone, Heart, ChevronRight, Minus, Plus, Share2, Shield, Truck, RotateCcw, Package } from 'lucide-react';
 import { useCartStore } from '@/stores/cart.store';
+import { useLocationStore } from '@/stores/location.store';
 import toast from 'react-hot-toast';
 import { CartToast } from '@/components/feedback/CartToast';
 import { APP_CONFIG } from '@/config/constants';
@@ -34,6 +35,7 @@ export default function ProductDetailPage() {
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
 
   const addItem = useCartStore((s) => s.addItem);
+  const { is_location_set, formatted_address, latitude, longitude, area, city, district, division } = useLocationStore();
 
   useEffect(() => {
     if (!id) return;
@@ -170,13 +172,31 @@ export default function ProductDetailPage() {
 
     const currentUrl = typeof window !== 'undefined' ? window.location.href : '';
     
+    let locationInfo = '';
+    if (is_location_set) {
+      locationInfo += `\n- *Delivery Location*:`;
+      if (formatted_address) {
+        locationInfo += ` ${formatted_address}`;
+      } else {
+        const parts = [area, city, district, division].filter(Boolean);
+        if (parts.length > 0) {
+          locationInfo += ` ${parts.join(', ')}`;
+        } else {
+          locationInfo += ` Coords (${latitude}, ${longitude})`;
+        }
+      }
+      if (latitude && longitude) {
+        locationInfo += `\n- *Google Maps*: https://www.google.com/maps?q=${latitude},${longitude}`;
+      }
+    }
+
     const message = `Hello MinMart! I would like to order:
 - *Product*: ${product.name}
 - *Variant*: ${variantLabel}
 - *Quantity*: ${quantity}
 - *Price*: ৳${effectivePrice}
 - *Total*: ৳${effectivePrice * quantity}
-- *Link*: ${currentUrl}`;
+- *Link*: ${currentUrl}${locationInfo}`;
 
     const whatsappUrl = `https://wa.me/${APP_CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
     window.open(whatsappUrl, '_blank');

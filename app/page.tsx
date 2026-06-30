@@ -9,12 +9,28 @@
 
 'use client';
 
+import { useEffect, useState } from 'react';
 import { StorefrontShell } from '@/components/layouts/StorefrontShell';
 import { CategoryIconsRow } from '@/components/homepage/CategoryIconsRow';
 import { FeaturedCollections } from '@/components/shared/FeaturedCollections';
 import { AllProductsGrid } from '@/components/homepage/AllProductsGrid';
+import { useLocationStore } from '@/stores/location.store';
+import LocationModal from '@/components/location/LocationModal';
 
 export default function HomePage() {
+  const { is_location_set } = useLocationStore();
+  const [showLocationModal, setShowLocationModal] = useState(false);
+
+  // Auto-prompt if location not set yet (after 2 seconds)
+  useEffect(() => {
+    if (!is_location_set) {
+      const timer = setTimeout(() => {
+        setShowLocationModal(true);
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [is_location_set]);
+
   return (
     <StorefrontShell>
       <div className="w-full max-w-[1440px] mx-auto px-3 sm:px-4 space-y-4">
@@ -29,6 +45,12 @@ export default function HomePage() {
           <AllProductsGrid />
         </div>
       </div>
+
+      {/* Auto location modal */}
+      <LocationModal
+        isOpen={showLocationModal}
+        onClose={() => setShowLocationModal(false)}
+      />
     </StorefrontShell>
   );
 }
