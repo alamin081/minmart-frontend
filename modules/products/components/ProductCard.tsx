@@ -14,8 +14,7 @@ import { ROUTES } from '@/config/routes';
 import { getProductImageSrc } from '@/modules/catalog/hooks';
 import { useCartStore } from '@/stores/cart.store';
 import type { Product } from '@/types/product.types';
-import toast from 'react-hot-toast';
-import { CartToast } from '@/components/feedback/CartToast';
+
 
 export const ProductCard = ({ product }: { product: Product }) => {
   const firstImage = product.images?.[0];
@@ -67,9 +66,6 @@ export const ProductCard = ({ product }: { product: Product }) => {
     e.stopPropagation();
     if (isOutOfStock) return;
     if (totalStock !== null && quantity >= totalStock) {
-      toast.error('Not enough stock available', {
-        style: { fontSize: '11px', fontWeight: '600', borderRadius: '10px', padding: '6px 12px' },
-      });
       return;
     }
     updateQuantity(product.id, quantity + 1, activeVariant?.id);
@@ -80,11 +76,6 @@ export const ProductCard = ({ product }: { product: Product }) => {
     e.stopPropagation();
     if (quantity <= 1) {
       removeItem(product.id, activeVariant?.id);
-      toast.success(`${product.name} (${variantLabel}) removed!`, {
-        icon: '🗑️',
-        style: { fontSize: '11px', fontWeight: '600', borderRadius: '10px', padding: '6px 12px' },
-        duration: 1500,
-      });
     } else {
       updateQuantity(product.id, quantity - 1, activeVariant?.id);
     }
@@ -103,10 +94,6 @@ export const ProductCard = ({ product }: { product: Product }) => {
       price: price,
       discount_price: effectivePrice,
       image: imageUrl,
-    });
-    toast.custom((t) => <CartToast t={t} />, {
-      id: 'cart-toast',
-      duration: 3000,
     });
   };
 

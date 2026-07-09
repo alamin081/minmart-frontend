@@ -1,6 +1,7 @@
 /**
  * ============================================================
  * Dashboard Header — Top bar with user actions
+ * Includes hamburger menu button for mobile sidebar toggle
  * ============================================================
  */
 
@@ -11,11 +12,12 @@ import { useAuthStore } from '@/stores/auth.store';
 import { useUIStore } from '@/stores/ui.store';
 import { ROUTES } from '@/config/routes';
 import { ROLE_LABELS } from '@/constants/roles';
+import { Menu } from 'lucide-react';
 
 export function DashboardHeader() {
   const router = useRouter();
   const { user, logout } = useAuthStore();
-  const { toggleSidebarCollapse } = useUIStore();
+  const { toggleMobileSidebar } = useUIStore();
 
   const handleLogout = () => {
     logout();
@@ -23,15 +25,15 @@ export function DashboardHeader() {
   };
 
   return (
-    <header className="h-16 bg-white shadow-sm flex items-center px-6 lg:px-8 justify-between border-b border-gray-200">
-      <div className="flex items-center gap-4">
-        {/* Mobile menu button */}
+    <header className="h-16 bg-white shadow-sm flex items-center px-4 sm:px-6 lg:px-8 justify-between border-b border-gray-200">
+      <div className="flex items-center gap-3">
+        {/* Mobile hamburger menu — visible only below lg breakpoint */}
         <button
-          onClick={toggleSidebarCollapse}
-          className="lg:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
-          aria-label="Toggle menu"
+          onClick={toggleMobileSidebar}
+          className="lg:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors text-gray-600"
+          aria-label="Open sidebar menu"
         >
-          ☰
+          <Menu size={22} />
         </button>
         <h2 className="text-lg font-semibold text-gray-700">Dashboard</h2>
       </div>

@@ -1,8 +1,8 @@
 /**
  * ============================================================
  * Category Detail Page — Sidebar layout with descendant products
- * LEFT: Category tree sidebar (nested subcategories)
- * RIGHT: Product grid (filtered by selected category + descendants)
+ * Desktop: LEFT sidebar tree + RIGHT product grid
+ * Mobile: Horizontal category chips + filter bar + product grid
  * ============================================================
  */
 'use client';
@@ -10,7 +10,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Loader2, AlertCircle } from 'lucide-react';
+import { Loader2, AlertCircle, SlidersHorizontal, X } from 'lucide-react';
 import { CategorySidebar } from '@/components/navigation/CategorySidebar';
 import { CategoryBreadcrumb } from '@/components/navigation/CategoryBreadcrumb';
 import { ProductCard } from '@/modules/products/components/ProductCard';
@@ -41,6 +41,7 @@ export default function CategoryDetailPage() {
   // Local price input state to prevent API spam on typing
   const [minPriceInput, setMinPriceInput] = useState(minPriceParam || '');
   const [maxPriceInput, setMaxPriceInput] = useState(maxPriceParam || '');
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   // Keep local inputs in sync with URL parameters
   useEffect(() => {
@@ -139,6 +140,9 @@ export default function CategoryDetailPage() {
     return path[path.length - 1]?.name || rootCategory.name;
   }, [rootCategory, selectedCategoryId]);
 
+  // Active filter count for mobile badge
+  const activeFilterCount = [minPriceParam, maxPriceParam, inStockParam].filter(Boolean).length;
+
   // ── Handlers ────────────────────────────────────────
   const handleCategorySelect = (categoryId: number) => {
     const nextParams = new URLSearchParams(searchParams.toString());
@@ -177,6 +181,7 @@ export default function CategoryDetailPage() {
     }
     nextParams.set('page', '1');
     router.replace(`/categories/${slug}?${nextParams.toString()}`, { scroll: false });
+    setMobileFiltersOpen(false);
   };
 
   const handleStockToggle = (checked: boolean) => {
@@ -194,6 +199,7 @@ export default function CategoryDetailPage() {
     setMinPriceInput('');
     setMaxPriceInput('');
     router.replace(`/categories/${slug}`, { scroll: false });
+    setMobileFiltersOpen(false);
   };
 
   const handlePageChange = (newPage: number) => {
@@ -263,50 +269,79 @@ export default function CategoryDetailPage() {
         onCategorySelect={handleCategorySelect}
       />
 
-      <div className="flex gap-6">
-        {/* Left Sidebar Tree */}
+      {/* ── Mobile: Category Chips (from CategorySidebar) ── */}
+      <div className="lg:hidden mb-3">
         <CategorySidebar
           rootCategory={rootCategory}
           subcategoryTree={rootCategory.children || []}
           selectedCategoryId={selectedCategoryId || rootCategory.id}
           onCategorySelect={handleCategorySelect}
         />
+      </div>
+
+      <div className="flex gap-6">
+        {/* ── Desktop: Left Sidebar Tree ── */}
+        <div className="hidden lg:block">
+          <CategorySidebar
+            rootCategory={rootCategory}
+            subcategoryTree={rootCategory.children || []}
+            selectedCategoryId={selectedCategoryId || rootCategory.id}
+            onCategorySelect={handleCategorySelect}
+          />
+        </div>
 
         {/* Main Content Area */}
         <div className="flex-1 min-w-0">
-          {/* Header and Sorting */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 px-1">
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
+          {/* Header: Title + Sort + Mobile Filter Button */}
+          <div className="flex items-start sm:items-center justify-between gap-3 mb-3 px-1">
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 truncate">
                 {selectedCategoryName}
               </h1>
               {!showProductsSkeleton && (
-                <p className="text-xs text-gray-400 mt-1">
+                <p className="text-[11px] sm:text-xs text-gray-400 mt-0.5">
                   {meta.total} product{meta.total !== 1 ? 's' : ''} found
                 </p>
               )}
             </div>
 
-            <div className="flex items-center gap-2 self-end sm:self-auto">
-              <span className="text-xs text-gray-400 font-medium">Sort By:</span>
-              <select
-                value={sortParam}
-                onChange={(e) => handleSortChange(e.target.value)}
-                className="text-xs border border-gray-200 rounded-lg px-3 py-2 bg-white text-gray-700 font-semibold focus:outline-none focus:ring-2 focus:ring-pink-200"
+            <div className="flex items-center gap-2 flex-shrink-0">
+              {/* Mobile Filter Toggle */}
+              <button
+                onClick={() => setMobileFiltersOpen(!mobileFiltersOpen)}
+                className="md:hidden flex items-center gap-1.5 px-3 py-2 border border-gray-200 rounded-lg text-xs font-semibold text-gray-600 hover:bg-gray-50 transition-colors relative"
               >
-                <option value="created_at-DESC">Newest First</option>
-                <option value="price-ASC">Price: Low → High</option>
-                <option value="price-DESC">Price: High → Low</option>
-                <option value="name-ASC">Name: A → Z</option>
-                <option value="name-DESC">Name: Z → A</option>
-              </select>
+                <SlidersHorizontal size={14} />
+                <span className="hidden xs:inline">Filter</span>
+                {activeFilterCount > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-pink-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+
+              {/* Sort Dropdown */}
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] text-gray-400 font-medium hidden sm:inline">Sort:</span>
+                <select
+                  value={sortParam}
+                  onChange={(e) => handleSortChange(e.target.value)}
+                  className="text-xs border border-gray-200 rounded-lg px-2 sm:px-3 py-2 bg-white text-gray-700 font-semibold focus:outline-none focus:ring-2 focus:ring-pink-200"
+                >
+                  <option value="created_at-DESC">Newest</option>
+                  <option value="price-ASC">Price: Low → High</option>
+                  <option value="price-DESC">Price: High → Low</option>
+                  <option value="name-ASC">Name: A → Z</option>
+                  <option value="name-DESC">Name: Z → A</option>
+                </select>
+              </div>
             </div>
           </div>
 
-          {/* Horizontal Filter Panel */}
-          <div className="bg-gray-50 border border-gray-100 rounded-xl p-3 mb-4 flex flex-col md:flex-row gap-4 items-center justify-between">
-            <form onSubmit={handlePriceSubmit} className="flex flex-wrap items-center gap-2 w-full md:w-auto">
-              <span className="text-xs text-gray-500 font-semibold">Price Filter:</span>
+          {/* ── Desktop: Horizontal Filter Panel ── */}
+          <div className="hidden md:flex bg-gray-50 border border-gray-100 rounded-xl p-3 mb-4 flex-row gap-4 items-center justify-between">
+            <form onSubmit={handlePriceSubmit} className="flex items-center gap-2">
+              <span className="text-xs text-gray-500 font-semibold whitespace-nowrap">Price:</span>
               <input
                 type="number"
                 placeholder="Min"
@@ -330,7 +365,7 @@ export default function CategoryDetailPage() {
               </button>
             </form>
 
-            <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end">
+            <div className="flex items-center gap-4">
               <label className="flex items-center gap-2 cursor-pointer select-none">
                 <input
                   type="checkbox"
@@ -352,6 +387,121 @@ export default function CategoryDetailPage() {
             </div>
           </div>
 
+          {/* ── Mobile: Filter Bottom Sheet ── */}
+          {mobileFiltersOpen && (
+            <div className="fixed inset-0 z-50 flex flex-col justify-end md:hidden">
+              {/* Backdrop */}
+              <div
+                className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+                onClick={() => setMobileFiltersOpen(false)}
+              />
+              {/* Sheet */}
+              <div className="relative bg-white rounded-t-2xl shadow-2xl">
+                {/* Handle */}
+                <div className="sticky top-0 bg-white z-10 pt-3 pb-2 border-b border-gray-100 rounded-t-2xl">
+                  <div className="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-2" />
+                  <div className="flex items-center justify-between px-4">
+                    <h3 className="text-sm font-bold text-gray-900">Filters</h3>
+                    <button
+                      onClick={() => setMobileFiltersOpen(false)}
+                      className="p-1.5 rounded-full hover:bg-gray-100 text-gray-400"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="p-4 space-y-5">
+                  {/* Price Range */}
+                  <form onSubmit={handlePriceSubmit}>
+                    <p className="text-xs font-bold text-gray-700 mb-2">Price Range (৳)</p>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        placeholder="Min"
+                        value={minPriceInput}
+                        onChange={(e) => setMinPriceInput(e.target.value)}
+                        className="flex-1 px-3 py-2.5 text-sm border border-gray-200 rounded-lg bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-pink-300"
+                      />
+                      <span className="text-gray-400">—</span>
+                      <input
+                        type="number"
+                        placeholder="Max"
+                        value={maxPriceInput}
+                        onChange={(e) => setMaxPriceInput(e.target.value)}
+                        className="flex-1 px-3 py-2.5 text-sm border border-gray-200 rounded-lg bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-pink-300"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      className="w-full mt-3 py-2.5 text-sm bg-gray-950 text-white font-semibold rounded-lg hover:bg-gray-800 transition-colors"
+                    >
+                      Apply Price Filter
+                    </button>
+                  </form>
+
+                  {/* Stock Toggle */}
+                  <label className="flex items-center justify-between cursor-pointer select-none py-2">
+                    <span className="text-sm text-gray-700 font-medium">Show In Stock Only</span>
+                    <input
+                      type="checkbox"
+                      checked={inStockParam === 'true'}
+                      onChange={(e) => handleStockToggle(e.target.checked)}
+                      className="rounded border-gray-300 text-pink-500 focus:ring-pink-500 h-5 w-5"
+                    />
+                  </label>
+
+                  {/* Clear */}
+                  {(minPriceParam || maxPriceParam || inStockParam) && (
+                    <button
+                      onClick={handleClearFilters}
+                      className="w-full py-2.5 text-sm font-semibold text-pink-600 border border-pink-200 rounded-lg hover:bg-pink-50 transition-colors"
+                    >
+                      Clear All Filters
+                    </button>
+                  )}
+                </div>
+
+                {/* Safe area padding for bottom-notch devices */}
+                <div className="h-6" />
+              </div>
+            </div>
+          )}
+
+          {/* ── Active Filters Chips (mobile) ── */}
+          {activeFilterCount > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 mb-3 md:hidden px-1">
+              {minPriceParam && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-pink-50 text-pink-700 rounded-full text-[11px] font-semibold">
+                  Min: ৳{minPriceParam}
+                  <button onClick={() => {
+                    const nextParams = new URLSearchParams(searchParams.toString());
+                    nextParams.delete('minPrice');
+                    nextParams.set('page', '1');
+                    router.replace(`/categories/${slug}?${nextParams.toString()}`, { scroll: false });
+                  }} className="hover:text-pink-900"><X size={10} /></button>
+                </span>
+              )}
+              {maxPriceParam && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-pink-50 text-pink-700 rounded-full text-[11px] font-semibold">
+                  Max: ৳{maxPriceParam}
+                  <button onClick={() => {
+                    const nextParams = new URLSearchParams(searchParams.toString());
+                    nextParams.delete('maxPrice');
+                    nextParams.set('page', '1');
+                    router.replace(`/categories/${slug}?${nextParams.toString()}`, { scroll: false });
+                  }} className="hover:text-pink-900"><X size={10} /></button>
+                </span>
+              )}
+              {inStockParam && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-green-50 text-green-700 rounded-full text-[11px] font-semibold">
+                  In Stock
+                  <button onClick={() => handleStockToggle(false)} className="hover:text-green-900"><X size={10} /></button>
+                </span>
+              )}
+            </div>
+          )}
+
           {/* Product Grid section */}
           {productsError ? (
             <div className="text-center py-12 bg-white rounded-2xl border border-gray-100">
@@ -361,7 +511,7 @@ export default function CategoryDetailPage() {
             <SkeletonGrid count={8} />
           ) : products.length > 0 ? (
             <>
-              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3">
                 {products.map((product: Product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}
@@ -369,43 +519,11 @@ export default function CategoryDetailPage() {
 
               {/* Pagination */}
               {meta.totalPages > 1 && (
-                <div className="flex items-center justify-center gap-1.5 mt-8 px-1">
-                  <button
-                    onClick={() => handlePageChange(page - 1)}
-                    disabled={page === 1}
-                    className="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:pointer-events-none transition-colors cursor-pointer"
-                  >
-                    Previous
-                  </button>
-
-                  <div className="flex items-center gap-1">
-                    {Array.from({ length: meta.totalPages }).map((_, idx) => {
-                      const pNum = idx + 1;
-                      const isCurrent = pNum === page;
-                      return (
-                        <button
-                          key={pNum}
-                          onClick={() => handlePageChange(pNum)}
-                          className={`w-8 h-8 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                            isCurrent
-                              ? 'bg-pink-500 text-white shadow-sm'
-                              : 'border border-gray-200 text-gray-600 hover:bg-gray-50'
-                          }`}
-                        >
-                          {pNum}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <button
-                    onClick={() => handlePageChange(page + 1)}
-                    disabled={page === meta.totalPages}
-                    className="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:pointer-events-none transition-colors cursor-pointer"
-                  >
-                    Next
-                  </button>
-                </div>
+                <Pagination
+                  currentPage={page}
+                  totalPages={meta.totalPages}
+                  onPageChange={handlePageChange}
+                />
               )}
             </>
           ) : (
@@ -420,11 +538,91 @@ export default function CategoryDetailPage() {
   );
 }
 
+// ── Pagination (responsive, truncated for mobile) ─────────
+
+function Pagination({
+  currentPage,
+  totalPages,
+  onPageChange,
+}: {
+  currentPage: number;
+  totalPages: number;
+  onPageChange: (page: number) => void;
+}) {
+  // Build a smart page range that truncates middle pages on mobile
+  const getVisiblePages = () => {
+    if (totalPages <= 5) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+
+    const pages: (number | 'dots')[] = [];
+    pages.push(1);
+
+    if (currentPage > 3) {
+      pages.push('dots');
+    }
+
+    const start = Math.max(2, currentPage - 1);
+    const end = Math.min(totalPages - 1, currentPage + 1);
+
+    for (let i = start; i <= end; i++) {
+      pages.push(i);
+    }
+
+    if (currentPage < totalPages - 2) {
+      pages.push('dots');
+    }
+
+    pages.push(totalPages);
+    return pages;
+  };
+
+  return (
+    <div className="flex items-center justify-center gap-1 sm:gap-1.5 mt-6 sm:mt-8 px-1">
+      <button
+        onClick={() => onPageChange(currentPage - 1)}
+        disabled={currentPage === 1}
+        className="px-2.5 sm:px-3 py-1.5 rounded-lg border border-gray-200 text-[11px] sm:text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+      >
+        ← <span className="hidden sm:inline">Prev</span>
+      </button>
+
+      <div className="flex items-center gap-0.5 sm:gap-1">
+        {getVisiblePages().map((item, idx) =>
+          item === 'dots' ? (
+            <span key={`dots-${idx}`} className="px-1 text-gray-400 text-xs">…</span>
+          ) : (
+            <button
+              key={item}
+              onClick={() => onPageChange(item)}
+              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-[11px] sm:text-xs font-bold transition-all cursor-pointer ${
+                item === currentPage
+                  ? 'bg-pink-500 text-white shadow-sm'
+                  : 'border border-gray-200 text-gray-600 hover:bg-gray-50'
+              }`}
+            >
+              {item}
+            </button>
+          )
+        )}
+      </div>
+
+      <button
+        onClick={() => onPageChange(currentPage + 1)}
+        disabled={currentPage === totalPages}
+        className="px-2.5 sm:px-3 py-1.5 rounded-lg border border-gray-200 text-[11px] sm:text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+      >
+        <span className="hidden sm:inline">Next</span> →
+      </button>
+    </div>
+  );
+}
+
 // ── Skeletons ─────────────────────────────────────────
 
 function SkeletonGrid({ count }: { count: number }) {
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3">
+    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3">
       {Array.from({ length: count }).map((_, i) => (
         <div
           key={i}
@@ -447,10 +645,17 @@ function FullPageSkeleton() {
   return (
     <div className="max-w-[1440px] mx-auto px-3 sm:px-4 py-4 animate-pulse">
       {/* Breadcrumb Skeleton */}
-      <div className="h-4 bg-gray-100 rounded w-48 mb-6" />
+      <div className="h-4 bg-gray-100 rounded w-48 mb-4" />
+
+      {/* Mobile chips skeleton */}
+      <div className="lg:hidden flex gap-2 mb-4 overflow-hidden">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="h-7 bg-gray-100 rounded-full w-20 flex-shrink-0" />
+        ))}
+      </div>
 
       <div className="flex gap-6">
-        {/* Sidebar Skeleton */}
+        {/* Sidebar Skeleton — desktop only */}
         <div className="hidden lg:block w-[260px] flex-shrink-0">
           <div className="bg-white rounded-xl border border-gray-100 p-4 space-y-4">
             <div className="h-6 bg-gray-100 rounded w-3/4" />
@@ -464,18 +669,18 @@ function FullPageSkeleton() {
         </div>
 
         {/* Main Content Skeleton */}
-        <div className="flex-1">
+        <div className="flex-1 min-w-0">
           {/* Header Skeleton */}
-          <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center justify-between mb-4">
             <div className="space-y-2">
-              <div className="h-7 bg-gray-100 rounded w-32" />
+              <div className="h-6 sm:h-7 bg-gray-100 rounded w-32" />
               <div className="h-3 bg-gray-100 rounded w-20" />
             </div>
-            <div className="h-9 bg-gray-100 rounded w-32" />
+            <div className="h-9 bg-gray-100 rounded w-28" />
           </div>
 
-          {/* Filter Bar Skeleton */}
-          <div className="h-12 bg-gray-100 rounded-xl mb-4" />
+          {/* Filter Bar Skeleton — desktop only */}
+          <div className="hidden md:block h-12 bg-gray-100 rounded-xl mb-4" />
 
           {/* Grid Skeleton */}
           <SkeletonGrid count={8} />
@@ -495,10 +700,10 @@ function EmptyState({
   onBrowseAll: () => void;
 }) {
   return (
-    <div className="text-center py-20 bg-white rounded-2xl border border-gray-100 shadow-sm">
-      <div className="text-5xl mb-4">📦</div>
-      <h2 className="text-xl font-bold text-gray-800">No products found</h2>
-      <p className="text-sm text-gray-400 mt-2">
+    <div className="text-center py-12 sm:py-20 bg-white rounded-2xl border border-gray-100 shadow-sm">
+      <div className="text-4xl sm:text-5xl mb-4">📦</div>
+      <h2 className="text-lg sm:text-xl font-bold text-gray-800">No products found</h2>
+      <p className="text-xs sm:text-sm text-gray-400 mt-2 px-4">
         No products in &quot;{categoryName}&quot; match the current filters.
       </p>
       <button
