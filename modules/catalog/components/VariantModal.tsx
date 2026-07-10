@@ -10,7 +10,7 @@ import { X, Save, Loader2, Package, Zap } from 'lucide-react';
 import type { ProductVariant, CreateVariantRequest } from '@/types/product.types';
 import {
   UnitType, UNIT_LABELS, UNIT_GROUPS, INTEGER_ONLY_UNITS,
-  formatVariantUnit, getCompareDiscount,
+  formatVariantUnit, calculateDiscountPercent,
 } from '@/types/product.types';
 
 interface VariantModalProps {
@@ -30,7 +30,6 @@ export function VariantModal({ variant, onSubmit, onClose, loading }: VariantMod
     barcode: string;
     price: string;
     compare_at_price: string;
-    discount_price: string;
     cost_price: string;
     weight: string;
     is_default: boolean;
@@ -38,7 +37,7 @@ export function VariantModal({ variant, onSubmit, onClose, loading }: VariantMod
   }>({
     name: '', quantity: '1', unit: UnitType.KG,
     sku: '', barcode: '',
-    price: '', compare_at_price: '', discount_price: '', cost_price: '',
+    price: '', compare_at_price: '', cost_price: '',
     weight: '', is_default: false, is_active: true,
   });
 
@@ -52,7 +51,6 @@ export function VariantModal({ variant, onSubmit, onClose, loading }: VariantMod
         barcode: variant.barcode || '',
         price: variant.price != null ? String(Number(variant.price)) : '',
         compare_at_price: variant.compare_at_price != null ? String(Number(variant.compare_at_price)) : '',
-        discount_price: variant.discount_price != null ? String(Number(variant.discount_price)) : '',
         cost_price: variant.cost_price != null ? String(Number(variant.cost_price)) : '',
         weight: variant.weight != null ? String(Number(variant.weight)) : '',
         is_default: variant.is_default || false,
@@ -66,7 +64,7 @@ export function VariantModal({ variant, onSubmit, onClose, loading }: VariantMod
   // Computed values
   const priceNum = parseFloat(form.price) || 0;
   const compareNum = parseFloat(form.compare_at_price) || 0;
-  const discountPercent = getCompareDiscount(compareNum, priceNum);
+  const discountPercent = calculateDiscountPercent(compareNum, priceNum);
   const isIntegerUnit = form.unit !== '' && INTEGER_ONLY_UNITS.includes(form.unit as UnitType);
 
   // Preview text
@@ -100,7 +98,6 @@ export function VariantModal({ variant, onSubmit, onClose, loading }: VariantMod
     // Pricing
     const cmp = parseFloat(form.compare_at_price);
     if (!isNaN(cmp) && cmp > 0) payload.compare_at_price = cmp;
-    if (form.discount_price) payload.discount_price = Number(form.discount_price);
     if (form.cost_price) payload.cost_price = Number(form.cost_price);
     if (form.weight) payload.weight = Number(form.weight);
     if (form.barcode?.trim()) payload.barcode = form.barcode.trim();
@@ -322,20 +319,6 @@ export function VariantModal({ variant, onSubmit, onClose, loading }: VariantMod
                   min="0"
                   value={form.cost_price || ''}
                   onChange={(e) => update('cost_price', e.target.value || '')}
-                  placeholder="Optional"
-                  className={inputCls}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-                  Discount Price
-                </label>
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={form.discount_price || ''}
-                  onChange={(e) => update('discount_price', e.target.value || '')}
                   placeholder="Optional"
                   className={inputCls}
                 />

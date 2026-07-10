@@ -26,4 +26,17 @@ export const orderApi = {
     const res = await apiClient.post(`/orders/${id}/cancel`, data || {});
     return res.data.data || res.data;
   },
+
+  async create(data: {
+    items: { product_id: number; variant_id: number; quantity: number }[];
+    shipping_address: string;
+    shipping_phone: string;
+    shipping_email?: string;
+    payment_method?: string;
+    coupon_code?: string;
+    notes?: string;
+  }): Promise<Order> {
+    const res = await apiClient.post('/orders', data);
+    return res.data.data || res.data;
+  },
 };

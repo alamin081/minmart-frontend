@@ -7,7 +7,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Trash2, Star, RefreshCw, Check, AlertCircle } from 'lucide-react';
 import { UnitSelector } from '@/components/shared/UnitSelector';
-import { UnitType, UNIT_LABELS, INTEGER_ONLY_UNITS, getCompareDiscount } from '@/types/product.types';
+import { UnitType, UNIT_LABELS, INTEGER_ONLY_UNITS, calculateDiscountPercent } from '@/types/product.types';
 import { generateSku } from '@/lib/validations/product.schema';
 import { useCheckSku } from '@/modules/catalog/hooks/useVariants';
 
@@ -87,7 +87,7 @@ export function VariantForm({ index, variant, productName, onChange, onRemove, e
   const price = parseFloat(variant.price) || 0;
   const comparePrice = parseFloat(variant.compare_at_price) || 0;
   const costPrice = parseFloat(variant.cost_price) || 0;
-  const discount = getCompareDiscount(comparePrice, price);
+  const discount = calculateDiscountPercent(comparePrice, price);
   const profit = price > 0 && costPrice > 0 ? price - costPrice : 0;
   const profitPercent = costPrice > 0 ? Math.round((profit / price) * 100) : 0;
   const isIntUnit = variant.unit !== '' && INTEGER_ONLY_UNITS.includes(variant.unit as UnitType);

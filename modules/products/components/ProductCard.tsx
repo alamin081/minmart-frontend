@@ -14,6 +14,7 @@ import { ROUTES } from '@/config/routes';
 import { getProductImageSrc } from '@/modules/catalog/hooks';
 import { useCartStore } from '@/stores/cart.store';
 import type { Product } from '@/types/product.types';
+import { hasDiscount as checkDiscount, calculateDiscountPercent } from '@/types/product.types';
 
 
 export const ProductCard = ({ product }: { product: Product }) => {
@@ -32,8 +33,8 @@ export const ProductCard = ({ product }: { product: Product }) => {
 
   const price = activeVariant ? Number(activeVariant.compare_at_price || activeVariant.price || 0) : 0;
   const effectivePrice = activeVariant ? Number(activeVariant.price || 0) : 0;
-  const discountPercent = activeVariant && activeVariant.compare_at_price && activeVariant.compare_at_price > activeVariant.price
-    ? Math.round(((activeVariant.compare_at_price - activeVariant.price) / activeVariant.compare_at_price) * 100)
+  const discountPercent = activeVariant
+    ? calculateDiscountPercent(activeVariant.compare_at_price, activeVariant.price)
     : 0;
 
   const cartItems = useCartStore((s) => s.items);
@@ -91,8 +92,8 @@ export const ProductCard = ({ product }: { product: Product }) => {
       variantName: variantLabel,
       quantity: 1,
       name: product.name,
-      price: price,
-      discount_price: effectivePrice,
+      price: effectivePrice,
+      compareAtPrice: discountPercent > 0 ? price : undefined,
       image: imageUrl,
     });
   };

@@ -15,8 +15,10 @@ interface CartItemState {
   variantName?: string;
   quantity: number;
   name: string;
+  /** Effective selling price (customer pays this) */
   price: number;
-  discount_price: number;
+  /** Original / MRP price for strike-through display */
+  compareAtPrice?: number;
   image?: string;
 }
 
@@ -85,7 +87,7 @@ export const useCartStore = create<CartState & CartActions>()(
       setCartOpen: (open) => set({ isOpen: open }),
 
       getTotal: () => {
-        return get().items.reduce((sum, item) => sum + item.discount_price * item.quantity, 0);
+        return get().items.reduce((sum, item) => sum + item.price * item.quantity, 0);
       },
 
       getItemCount: () => {
@@ -94,6 +96,7 @@ export const useCartStore = create<CartState & CartActions>()(
     }),
     {
       name: 'minmart-cart',
+      version: 2, // Bumped version to invalidate old discount_price carts
       partialize: (state) => ({
         items: state.items,
       }),

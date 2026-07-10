@@ -57,7 +57,6 @@ export default function ProductDetailPage() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div><p className="text-sm text-gray-500">Price</p><p className="text-lg font-bold text-gray-800">{fmt(product.price)}</p></div>
-            {product.discount_price && <div><p className="text-sm text-gray-500">Discount Price</p><p className="text-lg font-bold text-green-600">{fmt(product.discount_price)}</p></div>}
             <div><p className="text-sm text-gray-500">SKU</p><p className="font-medium text-gray-700">{product.sku}</p></div>
             <div><p className="text-sm text-gray-500">Category</p><p className="font-medium text-gray-700">{product.category?.name || '—'}</p></div>
             <div><p className="text-sm text-gray-500">Weight</p><p className="font-medium text-gray-700">{product.weight ? `${product.weight} kg` : '—'}</p></div>

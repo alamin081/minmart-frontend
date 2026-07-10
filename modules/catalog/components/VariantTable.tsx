@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import { Plus, Edit, Trash2, Star, Barcode, Tag } from 'lucide-react';
 import type { ProductVariant, CreateVariantRequest } from '@/types/product.types';
-import { formatVariantUnit, getCompareDiscount } from '@/types/product.types';
+import { formatVariantUnit, calculateDiscountPercent } from '@/types/product.types';
 import { useVariants, useCreateVariant, useUpdateVariant, useDeleteVariant } from '../hooks/useVariants';
 import { VariantModal } from './VariantModal';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
@@ -113,7 +113,7 @@ export function VariantTable({ productId }: VariantTableProps) {
                   {variants.map((v) => {
                     const unitDisplay = formatVariantUnit(v);
                     const hasDiscount = v.compare_at_price != null && Number(v.compare_at_price) > Number(v.price);
-                    const discountPct = hasDiscount ? getCompareDiscount(Number(v.compare_at_price), Number(v.price)) : 0;
+                    const discountPct = hasDiscount ? calculateDiscountPercent(Number(v.compare_at_price), Number(v.price)) : 0;
 
                     return (
                       <tr key={v.id} className="border-b border-gray-50 hover:bg-violet-50/30 transition-colors">
@@ -152,11 +152,6 @@ export function VariantTable({ productId }: VariantTableProps) {
                               <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-red-50 text-red-600 inline-block mt-0.5">
                                 {discountPct}% OFF
                               </span>
-                            )}
-                            {v.discount_price && !hasDiscount && (
-                              <div className="text-xs text-emerald-600 font-semibold">
-                                Sale: ৳{Number(v.discount_price).toLocaleString()}
-                              </div>
                             )}
                           </div>
                         </td>

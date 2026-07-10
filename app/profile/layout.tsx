@@ -14,6 +14,7 @@ const PROFILE_NAV = [
   { href: ROUTES.PROFILE_ADDRESSES, label: '📍 Addresses' },
   { href: ROUTES.PROFILE_NOTIFICATIONS, label: '🔔 Notifications' },
   { href: ROUTES.PROFILE_SETTINGS, label: '⚙️ Settings' },
+  { href: ROUTES.PROFILE_VERIFICATION, label: '🛡️ Verification' },
 ];
 
 export default function ProfileLayout({ children }: { children: React.ReactNode }) {

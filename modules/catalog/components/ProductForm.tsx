@@ -13,7 +13,7 @@
 import { useState, useEffect } from 'react';
 import { Save, Loader2, Plus, Trash2, Package, Layers, AlertCircle, Zap } from 'lucide-react';
 import type { Product, CreateProductRequest, UnitType } from '@/types/product.types';
-import { UNIT_LABELS, UNIT_GROUPS, INTEGER_ONLY_UNITS, getCompareDiscount } from '@/types/product.types';
+import { UNIT_LABELS, UNIT_GROUPS, INTEGER_ONLY_UNITS, calculateDiscountPercent } from '@/types/product.types';
 import {
   buildProductPayload,
   validateProductForm,
@@ -555,7 +555,7 @@ export function ProductForm({ product, onSubmit, loading }: ProductFormProps) {
               const isIntUnit = variant.unit !== '' && INTEGER_ONLY_UNITS.includes(variant.unit as UnitType);
               const vPrice = parseFloat(String(variant.price)) || 0;
               const vCompare = parseFloat(String(variant.compare_at_price)) || 0;
-              const vDiscount = getCompareDiscount(vCompare, vPrice);
+              const vDiscount = calculateDiscountPercent(vCompare, vPrice);
 
               return (
                 <div

@@ -24,7 +24,7 @@ export default function CartPage() {
     let itemsText = '';
     items.forEach((item, index) => {
       const variantDesc = item.variantName ? ` (${item.variantName})` : '';
-      itemsText += `${index + 1}. *${item.name}${variantDesc}* × ${item.quantity} — ৳${item.discount_price * item.quantity}\n`;
+      itemsText += `${index + 1}. *${item.name}${variantDesc}* × ${item.quantity} — ৳${item.price * item.quantity}\n`;
     });
 
     let locationInfo = '';
@@ -117,7 +117,7 @@ export default function CartPage() {
                           {item.variantName}
                         </span>
                       )}
-                      <p className="text-xs text-gray-400 mt-1">৳{item.discount_price} per unit</p>
+                      <p className="text-xs text-gray-400 mt-1">৳{item.price} per unit</p>
                     </div>
 
                     {/* Delete button */}
@@ -153,7 +153,7 @@ export default function CartPage() {
 
                     {/* Subtotal */}
                     <p className="text-base sm:text-lg font-bold text-gray-800">
-                      ৳{(item.discount_price * item.quantity).toLocaleString()}
+                      ৳{(item.price * item.quantity).toLocaleString()}
                     </p>
                   </div>
                 </div>

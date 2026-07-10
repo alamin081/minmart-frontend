@@ -28,7 +28,6 @@ export const variantSchema = z.object({
     .number({ error: 'Price is required' })
     .positive('Price must be greater than 0'),
   compare_at_price: z.number().positive().optional().nullable(),
-  discount_price: z.number().positive().optional().nullable(),
   cost_price: z.number().min(0).optional().nullable(),
   quantity: z.number().positive('Quantity must be greater than 0').optional().nullable(),
   unit: z.enum(unitTypeValues).optional().nullable(),
@@ -46,19 +45,6 @@ export const variantSchema = z.object({
       code: z.ZodIssueCode.custom,
       message: 'MRP must be ≥ selling price',
       path: ['compare_at_price'],
-    });
-  }
-
-  // discount_price must be < price
-  if (
-    data.discount_price != null &&
-    data.price != null &&
-    data.discount_price >= data.price
-  ) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: 'Discount price must be less than selling price',
-      path: ['discount_price'],
     });
   }
 

@@ -163,8 +163,6 @@ export interface Product {
   /** @deprecated Synced from default variant — read from variants instead */
   price: number;
   /** @deprecated Synced from default variant */
-  discount_price?: number;
-  /** @deprecated Synced from default variant */
   sku: string;
   category_id?: number;
   brand_id?: number;
@@ -239,7 +237,6 @@ export interface ProductVariant {
   sku: string;
   barcode?: string;
   price: number;
-  discount_price?: number;
   cost_price?: number;
   /** @deprecated Use quantity + unit instead */
   weight?: number;
@@ -404,7 +401,6 @@ export interface CreateVariantRequest {
   sku: string;
   barcode?: string;
   price: number;
-  discount_price?: number;
   cost_price?: number;
   weight?: number;
   // ─── Unit System (New) ─────────────────
@@ -492,19 +488,18 @@ export function getAvailableStock(inv?: Inventory | Inventory[]): number {
 }
 
 /**
- * Calculate discount percentage.
- * Works with both old (price > discount_price) and new (compare_at_price > price) models.
+ * Check if a product/variant has an active discount.
+ * Discount exists only when compare_at_price > price.
  */
-export function getDiscountPercent(price: number, discountPrice?: number): number {
-  if (!discountPrice || discountPrice >= price) return 0;
-  return Math.round(((price - discountPrice) / price) * 100);
+export function hasDiscount(price: number, compareAtPrice?: number | null): boolean {
+  return compareAtPrice != null && Number(compareAtPrice) > Number(price);
 }
 
 /**
- * Calculate discount from compare_at_price (MRP) to selling price.
- * compare_at_price is the original/MRP, price is the selling price.
+ * Calculate discount percentage from compare_at_price (MRP) to selling price.
+ * Returns 0 if no valid discount.
  */
-export function getCompareDiscount(compareAtPrice?: number, sellingPrice?: number): number {
+export function calculateDiscountPercent(compareAtPrice?: number | null, sellingPrice?: number | null): number {
   if (!compareAtPrice || !sellingPrice || compareAtPrice <= sellingPrice) return 0;
   return Math.round(((compareAtPrice - sellingPrice) / compareAtPrice) * 100);
 }

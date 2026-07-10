@@ -23,7 +23,7 @@ import { TagBadge, TagBadgeList } from '@/components/shared/TagBadge';
 import { TagSelector } from '@/components/shared/TagSelector';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import {
-  getDefaultVariant, formatVariantUnit, getCompareDiscount,
+  getDefaultVariant, formatVariantUnit, calculateDiscountPercent,
   type Product, type ProductVariant,
 } from '@/types/product.types';
 

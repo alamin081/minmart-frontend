@@ -3,7 +3,7 @@
  * Shows: "~~৳100~~ ৳75 (25% OFF)" or "৳75 / 500 GM"
  */
 
-import { getCompareDiscount, formatVariantUnit, type ProductVariant } from '@/types/product.types';
+import { calculateDiscountPercent, formatVariantUnit, type ProductVariant } from '@/types/product.types';
 
 interface PriceDisplayProps {
   price: number;
@@ -25,7 +25,7 @@ export function PriceDisplay({
 }: PriceDisplayProps) {
   const hasDiscount = compareAtPrice != null && Number(compareAtPrice) > Number(price);
   const discountPercent = hasDiscount
-    ? getCompareDiscount(Number(compareAtPrice), Number(price))
+    ? calculateDiscountPercent(Number(compareAtPrice), Number(price))
     : 0;
 
   const unitDisplay = variant ? formatVariantUnit(variant) : null;

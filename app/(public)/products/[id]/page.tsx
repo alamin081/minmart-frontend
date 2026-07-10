@@ -7,7 +7,7 @@ import { productApi } from '@/lib/api/product.api';
 import { inventoryApi } from '@/lib/api/inventory.api';
 import { getProductImageSrc } from '@/modules/catalog/hooks';
 import type { Product, Inventory, ProductVariant } from '@/types/product.types';
-import { getStockStatus, getAvailableStock, getDiscountPercent } from '@/types/product.types';
+import { getStockStatus, getAvailableStock, calculateDiscountPercent } from '@/types/product.types';
 import { Star, ShoppingCart, ShoppingBag, Phone, Heart, ChevronRight, Minus, Plus, Share2, Shield, Truck, RotateCcw, Package } from 'lucide-react';
 import { useCartStore } from '@/stores/cart.store';
 import { useLocationStore } from '@/stores/location.store';
@@ -102,11 +102,12 @@ export default function ProductDetailPage() {
   const available = getAvailableStock(variantInventory);
 
   const price = activeVariant ? Number(activeVariant.compare_at_price || activeVariant.price || 0) : Number(product.price || 0);
-  const effectivePrice = activeVariant ? Number(activeVariant.price || 0) : Number(product.discount_price || product.price || 0);
+  const effectivePrice = activeVariant ? Number(activeVariant.price || 0) : Number(product.price || 0);
   
-  const discount = activeVariant && activeVariant.compare_at_price && activeVariant.compare_at_price > activeVariant.price
-    ? Math.round(((activeVariant.compare_at_price - activeVariant.price) / activeVariant.compare_at_price) * 100)
-    : getDiscountPercent(Number(product.price), product.discount_price ? Number(product.discount_price) : undefined);
+  const discount = calculateDiscountPercent(
+    activeVariant?.compare_at_price,
+    activeVariant?.price ?? product.price,
+  );
 
   const rating = Number(product.average_rating || 0);
 
@@ -127,8 +128,8 @@ export default function ProductDetailPage() {
       variantName: variantLabel,
       quantity: quantity,
       name: product.name,
-      price: price,
-      discount_price: effectivePrice,
+      price: effectivePrice,
+      compareAtPrice: discount > 0 ? price : undefined,
       image: imageUrl,
     });
 
@@ -155,8 +156,8 @@ export default function ProductDetailPage() {
       variantName: variantLabel,
       quantity: quantity,
       name: product.name,
-      price: price,
-      discount_price: effectivePrice,
+      price: effectivePrice,
+      compareAtPrice: discount > 0 ? price : undefined,
       image: imageUrl,
     });
 

@@ -4,7 +4,7 @@
  */
 
 import type { ProductVariant } from '@/types/product.types';
-import { formatVariantUnit, getCompareDiscount } from '@/types/product.types';
+import { formatVariantUnit, calculateDiscountPercent } from '@/types/product.types';
 
 interface VariantDisplayProps {
   variant: ProductVariant;
@@ -23,7 +23,7 @@ export function VariantDisplay({
     variant.compare_at_price != null &&
     Number(variant.compare_at_price) > Number(variant.price);
   const discountPercent = hasDiscount
-    ? getCompareDiscount(Number(variant.compare_at_price), Number(variant.price))
+    ? calculateDiscountPercent(Number(variant.compare_at_price), Number(variant.price))
     : 0;
 
   const unitDisplay = formatVariantUnit(variant);

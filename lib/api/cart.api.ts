@@ -18,7 +18,6 @@ export interface CartItem {
     id: number;
     name: string;
     price: string;
-    discount_price: string;
     images: unknown[];
   };
 }

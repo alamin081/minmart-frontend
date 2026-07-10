@@ -35,6 +35,7 @@ export const ROUTES = {
   PROFILE_ADDRESSES: '/profile/addresses',
   PROFILE_NOTIFICATIONS: '/profile/notifications',
   PROFILE_SETTINGS: '/profile/settings',
+  PROFILE_VERIFICATION: '/profile/verification',
 
   // Payment Callbacks
   PAYMENT_SUCCESS: '/payment/success',
@@ -56,6 +57,7 @@ export const ROUTES = {
       PRODUCTS: '/dashboard/admin/products',
       CATEGORIES: '/dashboard/admin/categories',
       COLLECTIONS: '/dashboard/admin/collections',
+      BANNERS: '/dashboard/admin/banners',
       ORDERS: '/dashboard/admin/orders',
       INVENTORY: '/dashboard/admin/inventory',
       CUSTOMERS: '/dashboard/admin/customers',

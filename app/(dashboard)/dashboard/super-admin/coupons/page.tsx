@@ -21,18 +21,18 @@ export default function CouponsPage() {
   const [editTarget, setEditTarget] = useState<Coupon | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Coupon | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
-  const [form, setForm] = useState({ code: '', description: '', discount_type: 'PERCENTAGE' as DiscountType, discount_value: '', min_order_amount: '', max_discount_amount: '', usage_limit: '', per_user_limit: '1', valid_from: '', valid_until: '', is_active: true });
+  const [form, setForm] = useState({ code: '', description: '', discount_type: 'PERCENTAGE' as DiscountType, discount_value: '', min_order_amount: '', max_discount_amount: '', usage_limit: '', per_user_limit: '1', valid_from: '', valid_until: '', is_active: true, target_segment: '' });
 
   const load = async () => { setLoading(true); try { const d = await couponApi.getAll(); setCoupons(Array.isArray(d) ? d : []); } catch(e){ showToast.error(getApiErrorMessage(e)); } finally { setLoading(false); } };
   useEffect(() => { load(); }, []);
 
-  const openCreate = () => { setEditTarget(null); setForm({ code: '', description: '', discount_type: 'PERCENTAGE', discount_value: '', min_order_amount: '', max_discount_amount: '', usage_limit: '', per_user_limit: '1', valid_from: '', valid_until: '', is_active: true }); setShowForm(true); };
-  const openEdit = (c: Coupon) => { setEditTarget(c); setForm({ code: c.code, description: c.description||'', discount_type: c.discount_type, discount_value: String(c.discount_value), min_order_amount: String(c.min_order_amount||''), max_discount_amount: c.max_discount_amount?String(c.max_discount_amount):'', usage_limit: c.usage_limit?String(c.usage_limit):'', per_user_limit: String(c.per_user_limit), valid_from: c.valid_from?.slice(0,16)||'', valid_until: c.valid_until?.slice(0,16)||'', is_active: c.is_active }); setShowForm(true); };
+  const openCreate = () => { setEditTarget(null); setForm({ code: '', description: '', discount_type: 'PERCENTAGE', discount_value: '', min_order_amount: '', max_discount_amount: '', usage_limit: '', per_user_limit: '1', valid_from: '', valid_until: '', is_active: true, target_segment: '' }); setShowForm(true); };
+  const openEdit = (c: Coupon) => { setEditTarget(c); setForm({ code: c.code, description: c.description||'', discount_type: c.discount_type, discount_value: String(c.discount_value), min_order_amount: String(c.min_order_amount||''), max_discount_amount: c.max_discount_amount?String(c.max_discount_amount):'', usage_limit: c.usage_limit?String(c.usage_limit):'', per_user_limit: String(c.per_user_limit), valid_from: c.valid_from?.slice(0,16)||'', valid_until: c.valid_until?.slice(0,16)||'', is_active: c.is_active, target_segment: c.target_segment || '' }); setShowForm(true); };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault(); setActionLoading(true);
     try {
-      const payload: CreateCouponRequest = { code: form.code.trim(), description: form.description.trim()||undefined, discount_type: form.discount_type, discount_value: parseFloat(form.discount_value), min_order_amount: form.min_order_amount?parseFloat(form.min_order_amount):undefined, max_discount_amount: form.max_discount_amount?parseFloat(form.max_discount_amount):undefined, usage_limit: form.usage_limit?parseInt(form.usage_limit):undefined, per_user_limit: parseInt(form.per_user_limit)||1, valid_from: new Date(form.valid_from).toISOString(), valid_until: new Date(form.valid_until).toISOString(), is_active: form.is_active };
+      const payload: CreateCouponRequest = { code: form.code.trim(), description: form.description.trim()||undefined, discount_type: form.discount_type, discount_value: parseFloat(form.discount_value), min_order_amount: form.min_order_amount?parseFloat(form.min_order_amount):undefined, max_discount_amount: form.max_discount_amount?parseFloat(form.max_discount_amount):undefined, usage_limit: form.usage_limit?parseInt(form.usage_limit):undefined, per_user_limit: parseInt(form.per_user_limit)||1, valid_from: new Date(form.valid_from).toISOString(), valid_until: new Date(form.valid_until).toISOString(), is_active: form.is_active, target_segment: form.target_segment.trim() || undefined };
       if (editTarget) { await couponApi.update(editTarget.id, payload); showToast.success('Coupon updated'); }
       else { await couponApi.create(payload); showToast.success('Coupon created'); }
       setShowForm(false); load();
@@ -48,6 +48,7 @@ export default function CouponsPage() {
     { key: 'code', label: 'Code', render: (c: Coupon) => <span className="font-mono font-bold text-blue-700">{c.code}</span> },
     { key: 'type', label: 'Type', render: (c: Coupon) => <StatusBadge status={c.discount_type} /> },
     { key: 'value', label: 'Value', render: (c: Coupon) => c.discount_type === 'PERCENTAGE' ? `${c.discount_value}%` : fmt(c.discount_value) },
+    { key: 'target', label: 'Target Segment', render: (c: Coupon) => c.target_segment ? <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">{c.target_segment}</span> : <span className="text-gray-400 text-xs">All Users</span> },
     { key: 'usage', label: 'Usage', render: (c: Coupon) => `${c.used_count}/${c.usage_limit || '∞'}` },
     { key: 'valid', label: 'Valid Until', render: (c: Coupon) => new Date(c.valid_until).toLocaleDateString() },
     { key: 'active', label: 'Active', render: (c: Coupon) => c.is_active ? <span className="text-green-600 font-medium">Yes</span> : <span className="text-gray-400">No</span> },
@@ -90,6 +91,14 @@ export default function CouponsPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div><label className="block text-xs font-medium text-gray-700 mb-1">Usage Limit</label><input type="number" value={form.usage_limit} onChange={e=>setForm(f=>({...f,usage_limit:e.target.value}))} className={inputCls} placeholder="Unlimited" /></div>
                 <div><label className="block text-xs font-medium text-gray-700 mb-1">Per User Limit</label><input type="number" value={form.per_user_limit} onChange={e=>setForm(f=>({...f,per_user_limit:e.target.value}))} className={inputCls} /></div>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">Target Segment</label>
+                <select value={form.target_segment} onChange={e=>setForm(f=>({...f,target_segment:e.target.value}))} className={inputCls}>
+                  <option value="">None (All Users)</option>
+                  <option value="STUDENT">Student Only</option>
+                  <option value="SENIOR_CITIZEN">Senior Citizen Only</option>
+                </select>
               </div>
               <label className="flex items-center gap-2"><input type="checkbox" checked={form.is_active} onChange={e=>setForm(f=>({...f,is_active:e.target.checked}))} className="w-4 h-4 rounded border-gray-300 text-blue-600" /><span className="text-sm">Active</span></label>
               <div className="flex gap-3 pt-2">

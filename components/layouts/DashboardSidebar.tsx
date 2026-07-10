@@ -139,7 +139,7 @@ export function DashboardSidebar() {
       <aside
         className={`${
           sidebarCollapsed ? 'w-20' : 'w-64'
-        } bg-gray-900 text-white flex-col hidden lg:flex transition-all duration-300`}
+        } bg-gray-900 text-white flex-col hidden lg:flex transition-all duration-300 h-full`}
       >
         {sidebarContent}
       </aside>

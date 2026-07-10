@@ -39,7 +39,11 @@ export type Permission =
   | 'settings:update'
   | 'audit-logs:read'
   | 'notifications:read'
-  | 'notifications:send';
+  | 'notifications:send'
+  | 'banners:create'
+  | 'banners:read'
+  | 'banners:update'
+  | 'banners:delete';
 
 const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
   SUPER_ADMIN: [
@@ -55,6 +59,7 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'settings:read', 'settings:update',
     'audit-logs:read',
     'notifications:read', 'notifications:send',
+    'banners:create', 'banners:read', 'banners:update', 'banners:delete',
   ],
   ADMIN: [
     'products:read', 'products:create', 'products:update', 'products:delete',
@@ -67,6 +72,7 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     'delivery:read', 'delivery:assign',
     'analytics:read', 'reports:read',
     'notifications:read', 'notifications:send',
+    'banners:create', 'banners:read', 'banners:update', 'banners:delete',
   ],
   MANAGER: [
     'products:read',

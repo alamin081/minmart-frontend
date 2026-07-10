@@ -89,6 +89,7 @@ const ADMIN_NAV: NavGroup[] = [
       { href: ROUTES.DASHBOARD.ADMIN.PRODUCTS, label: 'Products', icon: '📦' },
       { href: ROUTES.DASHBOARD.ADMIN.CATEGORIES, label: 'Categories', icon: '🗂️' },
       { href: ROUTES.DASHBOARD.ADMIN.COLLECTIONS, label: 'Collections', icon: '✨' },
+      { href: ROUTES.DASHBOARD.ADMIN.BANNERS, label: 'Banners', icon: '🖼️' },
     ],
   },
   {
@@ -113,6 +114,7 @@ const ADMIN_NAV: NavGroup[] = [
     items: [
       { href: ROUTES.DASHBOARD.ADMIN.ORDERS, label: 'Orders', icon: '📋' },
       { href: ROUTES.DASHBOARD.ADMIN.CUSTOMERS, label: 'Customers', icon: '👤' },
+      { href: '/dashboard/admin/user-segments', label: 'Verifications', icon: '🛡️' },
       { href: ROUTES.DASHBOARD.ADMIN.COUPONS, label: 'Coupons', icon: '🎟️' },
       { href: ROUTES.DASHBOARD.ADMIN.REVIEWS, label: 'Reviews', icon: '⭐' },
     ],

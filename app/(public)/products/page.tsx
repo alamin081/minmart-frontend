@@ -8,7 +8,7 @@ import { categoryApi } from '@/lib/api/category.api';
 import { getProductImageSrc } from '@/modules/catalog/hooks';
 import { ProductCard } from '@/modules/products/components/ProductCard';
 import type { Product, Category, ProductFilterQuery } from '@/types/product.types';
-import { getStockStatus, getAvailableStock, getDiscountPercent } from '@/types/product.types';
+import { getStockStatus, getAvailableStock } from '@/types/product.types';
 import { Search, SlidersHorizontal, Grid3X3, List, Star, ChevronLeft, ChevronRight, X, ShoppingCart, Heart, Eye } from 'lucide-react';
 
 // ─── Stock Badge ─────────────────────────────────────────

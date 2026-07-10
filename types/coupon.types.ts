@@ -17,6 +17,7 @@ export interface Coupon {
   valid_from: string;
   valid_until: string;
   is_active: boolean;
+  target_segment?: string;
   created_at: string;
   updated_at: string;
 }
@@ -33,6 +34,7 @@ export interface CreateCouponRequest {
   valid_from: string;
   valid_until: string;
   is_active?: boolean;
+  target_segment?: string;
 }
 
 export interface UpdateCouponRequest extends Partial<CreateCouponRequest> {}
