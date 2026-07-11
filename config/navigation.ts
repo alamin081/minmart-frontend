@@ -90,6 +90,7 @@ const ADMIN_NAV: NavGroup[] = [
       { href: ROUTES.DASHBOARD.ADMIN.CATEGORIES, label: 'Categories', icon: '🗂️' },
       { href: ROUTES.DASHBOARD.ADMIN.COLLECTIONS, label: 'Collections', icon: '✨' },
       { href: ROUTES.DASHBOARD.ADMIN.BANNERS, label: 'Banners', icon: '🖼️' },
+      { href: ROUTES.DASHBOARD.ADMIN.HOMEPAGE_LAYOUT, label: 'Homepage Layout', icon: '📐' },
     ],
   },
   {

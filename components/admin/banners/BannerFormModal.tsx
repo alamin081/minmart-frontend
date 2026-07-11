@@ -6,6 +6,8 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useCreateBanner, useUpdateBanner } from '@/hooks/use-promo-banners';
+import { useCategories, useProducts } from '@/modules/catalog/hooks';
+import { useCollections } from '@/hooks/use-collections';
 import type {
   PromoBanner,
   PromoBannerFormData,
@@ -64,6 +66,21 @@ export function BannerFormModal({ banner, onClose }: Props) {
   });
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
 
+  // Search & name resolution states
+  const [productSearch, setProductSearch] = useState('');
+  const [selectedProductName, setSelectedProductName] = useState(banner?.product?.name || '');
+
+  // Query Catalog elements
+  const { data: categoriesData, isLoading: isCategoriesLoading } = useCategories();
+  const { data: collectionsData, isLoading: isCollectionsLoading } = useCollections();
+  const { data: productsData, isLoading: isProductsLoading } = useProducts({
+    search: productSearch ? productSearch : undefined,
+    limit: 15,
+  });
+
+  const categoriesList = categoriesData || [];
+  const collectionsList = collectionsData || [];
+
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
 
   // ─── Handlers ─────────────────────────────────────────────
@@ -114,12 +131,12 @@ export function BannerFormModal({ banner, onClose }: Props) {
 
     const formData = new FormData();
 
-    // Append text fields
-    if (form.heading) formData.append('heading', form.heading);
-    if (form.sub_heading) formData.append('sub_heading', form.sub_heading);
-    if (form.alt_text) formData.append('alt_text', form.alt_text);
-    if (form.cta_text) formData.append('cta_text', form.cta_text);
-    if (form.cta_color) formData.append('cta_color', form.cta_color);
+    // Append text fields (send empty strings to clear database fields)
+    if (form.heading !== undefined) formData.append('heading', form.heading);
+    if (form.sub_heading !== undefined) formData.append('sub_heading', form.sub_heading);
+    if (form.alt_text !== undefined) formData.append('alt_text', form.alt_text);
+    formData.append('cta_text', form.cta_text || '');
+    formData.append('cta_color', form.cta_color || '');
     formData.append('target_type', form.target_type);
     formData.append('placement_zone', form.placement_zone);
     formData.append('sort_order', String(form.sort_order || 0));
@@ -298,6 +315,32 @@ export function BannerFormModal({ banner, onClose }: Props) {
                       placeholder="#3B82F6"
                     />
                   </div>
+                  
+                  {/* Preset Colors Grid */}
+                  <div className="flex flex-wrap gap-1.5 mt-2">
+                    {[
+                      { hex: '#3B82F6', label: 'Blue' },
+                      { hex: '#10B981', label: 'Green' },
+                      { hex: '#EF4444', label: 'Red' },
+                      { hex: '#F59E0B', label: 'Orange' },
+                      { hex: '#8B5CF6', label: 'Purple' },
+                      { hex: '#6366F1', label: 'Indigo' },
+                      { hex: '#1F2937', label: 'Dark' },
+                      { hex: '#FFFFFF', label: 'White' },
+                    ].map((color) => (
+                      <button
+                        key={color.hex}
+                        type="button"
+                        onClick={() => updateField('cta_color', color.hex)}
+                        className={`w-6 h-6 rounded-full border border-black/15 shadow-sm transition-all hover:scale-110 active:scale-95 ${
+                          form.cta_color === color.hex ? 'ring-2 ring-blue-500 ring-offset-1 scale-105' : ''
+                        }`}
+                        style={{ backgroundColor: color.hex }}
+                        title={color.label}
+                        aria-label={`Select preset color ${color.label}`}
+                      />
+                    ))}
+                  </div>
                 </div>
               </div>
 
@@ -318,38 +361,111 @@ export function BannerFormModal({ banner, onClose }: Props) {
               {/* Conditional Target Fields */}
               {form.target_type === 'collection' && (
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-1">Collection ID</label>
-                  <input
-                    type="number"
-                    value={form.collection_id || ''}
-                    onChange={(e) => updateField('collection_id', e.target.value ? Number(e.target.value) : undefined)}
-                    placeholder="Enter collection ID"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                  />
+                  <label className="block text-sm font-semibold text-gray-700 mb-1">Collection</label>
+                  {isCollectionsLoading ? (
+                    <div className="text-xs text-gray-400 animate-pulse">Loading collections...</div>
+                  ) : (
+                    <select
+                      value={form.collection_id || ''}
+                      onChange={(e) => {
+                        const val = e.target.value ? Number(e.target.value) : undefined;
+                        updateField('collection_id', val);
+                        const match = collectionsList.find((c: any) => c.id === val);
+                        if (match) updateField('heading', match.name); // Optional autofill help
+                      }}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                    >
+                      <option value="">Select Collection</option>
+                      {collectionsList.map((col: any) => (
+                        <option key={col.id} value={col.id}>
+                          {col.name} (ID: {col.id})
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
               )}
               {form.target_type === 'category' && (
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-1">Category ID</label>
-                  <input
-                    type="number"
-                    value={form.category_id || ''}
-                    onChange={(e) => updateField('category_id', e.target.value ? Number(e.target.value) : undefined)}
-                    placeholder="Enter category ID"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                  />
+                  <label className="block text-sm font-semibold text-gray-700 mb-1">Category</label>
+                  {isCategoriesLoading ? (
+                    <div className="text-xs text-gray-400 animate-pulse">Loading categories...</div>
+                  ) : (
+                    <select
+                      value={form.category_id || ''}
+                      onChange={(e) => {
+                        const val = e.target.value ? Number(e.target.value) : undefined;
+                        updateField('category_id', val);
+                      }}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                    >
+                      <option value="">Select Category</option>
+                      {categoriesList.map((cat: any) => (
+                        <option key={cat.id} value={cat.id}>
+                          {cat.name} (ID: {cat.id})
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
               )}
               {form.target_type === 'product' && (
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-1">Product ID</label>
-                  <input
-                    type="number"
-                    value={form.product_id || ''}
-                    onChange={(e) => updateField('product_id', e.target.value ? Number(e.target.value) : undefined)}
-                    placeholder="Enter product ID"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                  />
+                <div className="space-y-2">
+                  <label className="block text-sm font-semibold text-gray-700 mb-1">Product</label>
+                  {form.product_id ? (
+                    <div className="flex items-center justify-between p-3.5 bg-blue-50/70 border border-blue-100 rounded-xl">
+                      <div className="text-xs font-semibold text-blue-800">
+                        Selected: <span className="font-bold text-sm block sm:inline">{selectedProductName}</span> (ID: {form.product_id})
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          updateField('product_id', undefined);
+                          setSelectedProductName('');
+                          setProductSearch('');
+                        }}
+                        className="text-xs font-bold text-red-600 hover:text-red-800 hover:bg-red-50 px-2.5 py-1.5 rounded-lg transition-colors border border-red-200 bg-white"
+                      >
+                        Change Product
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="relative">
+                      <input
+                        type="text"
+                        value={productSearch}
+                        onChange={(e) => setProductSearch(e.target.value)}
+                        placeholder="Search product by name..."
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                      />
+                      {isProductsLoading && (
+                        <div className="absolute right-3 top-2.5 text-[10px] text-gray-400 animate-pulse">Searching...</div>
+                      )}
+                      {productSearch.trim().length > 0 && productsData?.data && (
+                        <div className="absolute z-15 w-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg max-h-52 overflow-y-auto z-50">
+                          {productsData.data.length === 0 ? (
+                            <div className="p-3 text-xs text-gray-400 text-center">No products found</div>
+                          ) : (
+                            productsData.data.map((prod: any) => (
+                              <button
+                                key={prod.id}
+                                type="button"
+                                onClick={() => {
+                                  updateField('product_id', prod.id);
+                                  setSelectedProductName(prod.name);
+                                  setProductSearch('');
+                                }}
+                                className="w-full text-left px-4 py-2 hover:bg-gray-50 text-xs text-gray-700 flex justify-between items-center border-b border-gray-100 last:border-0"
+                              >
+                                <span className="font-medium truncate max-w-[80%]">{prod.name}</span>
+                                <span className="font-mono text-gray-400 text-[10px]">ID: {prod.id}</span>
+                              </button>
+                            ))
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
               {form.target_type === 'external_url' && (

@@ -58,6 +58,7 @@ export const ROUTES = {
       CATEGORIES: '/dashboard/admin/categories',
       COLLECTIONS: '/dashboard/admin/collections',
       BANNERS: '/dashboard/admin/banners',
+      HOMEPAGE_LAYOUT: '/dashboard/admin/homepage-layout',
       ORDERS: '/dashboard/admin/orders',
       INVENTORY: '/dashboard/admin/inventory',
       CUSTOMERS: '/dashboard/admin/customers',
