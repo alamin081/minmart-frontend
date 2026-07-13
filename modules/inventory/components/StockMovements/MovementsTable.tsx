@@ -60,7 +60,7 @@ const MovementRow = memo(function MovementRow({ m }: { m: StockMovement }) {
       {/* Product */}
       <td className="px-4 py-2.5">
         <span className="text-gray-700">
-          {m.variant.product.name} · <span className="text-gray-400">{m.variant.unit_display}</span>
+          {m.variant.product.name} · <span className="text-gray-400">{m.variant.unitDisplay}</span>
         </span>
       </td>
 

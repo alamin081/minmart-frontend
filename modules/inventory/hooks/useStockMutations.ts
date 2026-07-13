@@ -31,11 +31,9 @@ export function useRestock(callbacks?: { onSuccess?: () => void }) {
   return useMutation({
     mutationFn: (data: RestockDto) => inventoryApi.restock(data),
     onSuccess: (res) => {
-      const variant = res.updatedStock.variant;
-      const productName = variant.product.name;
-      const unitDisplay = variant.unit_display;
+      const { movement } = res;
       toast.success(
-        `Restocked ${res.movement.quantity} units of ${productName} (${unitDisplay})`,
+        `Successfully restocked ${movement.quantity} ${movement.variant.unitDisplay} of ${movement.variant.name || movement.variant.product.name}`,
       );
       invalidateAll(qc);
       callbacks?.onSuccess?.();
@@ -51,9 +49,9 @@ export function useAdjustStock(callbacks?: { onSuccess?: () => void }) {
   return useMutation({
     mutationFn: (data: AdjustStockDto) => inventoryApi.adjust(data),
     onSuccess: (res) => {
-      const variant = res.updatedStock.variant;
+      const { movement } = res;
       toast.success(
-        `Stock adjusted for ${variant.product.name} (${variant.unit_display})`,
+        `Successfully adjusted stock by ${movement.quantity > 0 ? '+' : ''}${movement.quantity} ${movement.variant.unitDisplay}`,
       );
       invalidateAll(qc);
       callbacks?.onSuccess?.();

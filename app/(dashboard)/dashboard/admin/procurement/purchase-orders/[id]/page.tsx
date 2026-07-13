@@ -32,11 +32,16 @@ export default function PODetailPage() {
   const receiveMut = useReceiveStock();
   const [receiving, setReceiving] = useState(false);
   const [receiveQtys, setReceiveQtys] = useState<Record<number, number>>({});
+  const [batchNumbers, setBatchNumbers] = useState<Record<number, string>>({});
+  const [mfgDates, setMfgDates] = useState<Record<number, string>>({});
+  const [expiryDates, setExpiryDates] = useState<Record<number, string>>({});
 
   if (isLoading) return <div className="flex items-center justify-center py-32"><Loader2 className="animate-spin text-gray-400" size={24} /></div>;
   if (!po) return <div className="text-center py-32"><p className="text-sm text-gray-500">PO not found</p></div>;
 
-  const canApprove = ['DRAFT', 'PENDING_APPROVAL'].includes(po.status);
+  const canSubmit = po.status === 'DRAFT';
+  const canApprove = po.status === 'PENDING_APPROVAL';
+  const canMarkOrdered = po.status === 'APPROVED';
   const canCancel = !['RECEIVED', 'CANCELLED'].includes(po.status);
   const canReceive = ['APPROVED', 'ORDERED', 'PARTIALLY_RECEIVED'].includes(po.status);
 
@@ -45,9 +50,21 @@ export default function PODetailPage() {
   const handleReceive = () => {
     const items: ReceiveItemRequest[] = (po.items || [])
       .filter((i) => (receiveQtys[i.id] || 0) > 0)
-      .map((i) => ({ item_id: i.id, received_quantity: receiveQtys[i.id] || 0 }));
+      .map((i) => ({
+        po_item_id: i.id,
+        received_quantity: receiveQtys[i.id] || 0,
+        ...(batchNumbers[i.id]?.trim() && { batch_number: batchNumbers[i.id].trim() }),
+        ...(mfgDates[i.id] && { manufacturing_date: mfgDates[i.id] }),
+        ...(expiryDates[i.id] && { expiry_date: expiryDates[i.id] }),
+      }));
     if (items.length === 0) return;
-    receiveMut.mutate({ id: poId, data: { items } }, { onSuccess: () => setReceiving(false) });
+    receiveMut.mutate({ id: poId, data: { items } }, { onSuccess: () => {
+      setReceiving(false);
+      setReceiveQtys({});
+      setBatchNumbers({});
+      setMfgDates({});
+      setExpiryDates({});
+    } });
   };
 
   return (
@@ -66,8 +83,10 @@ export default function PODetailPage() {
         </div>
         <div className="flex items-center gap-2">
           <StatusBadge status={po.status} />
-          {canApprove && <button onClick={() => handleStatusChange('APPROVED')} disabled={statusMut.isPending} className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-xl text-sm font-bold hover:bg-blue-700 disabled:opacity-50"><Check size={15} /> Approve</button>}
-          {canReceive && !receiving && <button onClick={() => setReceiving(true)} className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 text-white rounded-xl text-sm font-bold hover:bg-emerald-700"><Truck size={15} /> Receive</button>}
+          {canSubmit && <button onClick={() => handleStatusChange('PENDING_APPROVAL')} disabled={statusMut.isPending} className="flex items-center gap-1.5 px-4 py-2 bg-violet-600 text-white rounded-xl text-sm font-bold hover:bg-violet-700 disabled:opacity-50"><Check size={15} /> Submit for Approval</button>}
+          {canApprove && <button onClick={() => handleStatusChange('APPROVED')} disabled={statusMut.isPending} className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-xl text-sm font-bold hover:bg-blue-700 disabled:opacity-50"><Check size={15} /> Approve Order</button>}
+          {canMarkOrdered && <button onClick={() => handleStatusChange('ORDERED')} disabled={statusMut.isPending} className="flex items-center gap-1.5 px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700 disabled:opacity-50"><Truck size={15} /> Mark as Ordered</button>}
+          {canReceive && !receiving && <button onClick={() => setReceiving(true)} className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 text-white rounded-xl text-sm font-bold hover:bg-emerald-700"><Package size={15} /> Receive Stock</button>}
           {canCancel && <button onClick={() => handleStatusChange('CANCELLED')} disabled={statusMut.isPending} className="flex items-center gap-1.5 px-4 py-2 border border-red-200 text-red-600 rounded-xl text-sm font-semibold hover:bg-red-50 disabled:opacity-50"><XCircle size={15} /> Cancel</button>}
         </div>
       </div>
@@ -109,9 +128,12 @@ export default function PODetailPage() {
             {receiving && <th className="text-left text-xs font-semibold text-gray-500 uppercase px-5 py-3">Receive Now</th>}
           </tr></thead>
           <tbody>
-            {(po.items || []).map((item) => {
+            {(po.items || []).flatMap((item) => {
               const outstanding = item.quantity - item.received_quantity;
-              return (
+              const hasOutstanding = outstanding > 0;
+              const isReceivingThisItem = (receiveQtys[item.id] || 0) > 0;
+
+              return [
                 <tr key={item.id} className="border-b border-gray-50">
                   <td className="px-5 py-3.5">
                     <p className="text-sm font-semibold text-gray-800">{item.variant?.name || `Variant #${item.variant?.id}`}</p>
@@ -131,8 +153,32 @@ export default function PODetailPage() {
                         className="w-20 px-3 py-2 border border-gray-200 rounded-xl text-sm text-gray-900 focus:outline-none focus:border-emerald-300" placeholder="0" disabled={outstanding <= 0} />
                     </td>
                   )}
-                </tr>
-              );
+                </tr>,
+                receiving && hasOutstanding && isReceivingThisItem && (
+                  <tr key={`batch-${item.id}`} className="bg-gray-50/50 border-b border-gray-100">
+                    <td colSpan={receiving ? 6 : 5} className="px-5 py-3">
+                      <div className="flex flex-wrap gap-4 items-center">
+                        <span className="text-xs font-bold text-gray-500 uppercase tracking-wide text-gray-500">Batch Details:</span>
+                        <div className="flex items-center gap-2">
+                          <label className="text-xs text-gray-400">Batch #</label>
+                          <input type="text" placeholder="Auto-generated if empty" value={batchNumbers[item.id] || ''} onChange={(e) => setBatchNumbers((p) => ({ ...p, [item.id]: e.target.value }))}
+                            className="px-3 py-1.5 border border-gray-200 rounded-lg text-xs bg-white focus:outline-none focus:border-emerald-300" />
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <label className="text-xs text-gray-400">Mfg Date</label>
+                          <input type="date" value={mfgDates[item.id] || ''} onChange={(e) => setMfgDates((p) => ({ ...p, [item.id]: e.target.value }))}
+                            className="px-3 py-1.5 border border-gray-200 rounded-lg text-xs bg-white focus:outline-none focus:border-emerald-300 text-gray-700" />
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <label className="text-xs text-gray-400">Expiry Date</label>
+                          <input type="date" value={expiryDates[item.id] || ''} onChange={(e) => setExpiryDates((p) => ({ ...p, [item.id]: e.target.value }))}
+                            className="px-3 py-1.5 border border-gray-200 rounded-lg text-xs bg-white focus:outline-none focus:border-emerald-300 text-gray-700" />
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              ];
             })}
           </tbody>
         </table>

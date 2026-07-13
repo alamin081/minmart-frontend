@@ -4,7 +4,7 @@
  */
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -14,7 +14,7 @@ import { DisplayTab } from './tabs/DisplayTab';
 import { VisibilityTab } from './tabs/VisibilityTab';
 import { SeoTab } from './tabs/SeoTab';
 import { InfoTab } from './tabs/InfoTab';
-import { useCreateCategory, useUpdateCategory, useDeleteCategory } from '../../hooks/useCategoryMutations';
+import { useCreateCategory, useUpdateCategory, useDeleteCategory, useUploadCategoryImage } from '../../hooks/useCategoryMutations';
 import { findNodeById, categoryToFormValues, formValuesToCreateDto, formValuesToUpdateDto } from '../../utils/category.utils';
 import { DEFAULT_FORM_VALUES, SLUG_REGEX } from '../../constants/category.constants';
 import type { CategoryFormValues, CategoryModalMode, CategoryTreeNode } from '../../types/category.types';
@@ -88,7 +88,29 @@ export function CategoryFormModal({ mode, tree, onClose, onSuccess }: CategoryFo
         parentId: mode?.type === 'create' ? (mode.parentId ?? undefined) : undefined,
       };
 
-  const createMut = useCreateCategory({ onSuccess: (id) => onSuccess(id) });
+  const [pendingFiles, setPendingFiles] = useState<Record<string, File>>({});
+  const [isUploadingPendingFiles, setIsUploadingPendingFiles] = useState(false);
+  const uploadMut = useUploadCategoryImage();
+
+  const handleCreateSuccess = async (newId: number) => {
+    const fileEntries = Object.entries(pendingFiles);
+    if (fileEntries.length > 0) {
+      setIsUploadingPendingFiles(true);
+      try {
+        for (const [imageType, file] of fileEntries) {
+          await uploadMut.mutateAsync({ id: newId, imageType, file });
+        }
+      } catch (err) {
+        console.error('Failed to upload some pending files:', err);
+      } finally {
+        setIsUploadingPendingFiles(false);
+      }
+    }
+    setPendingFiles({});
+    onSuccess(newId);
+  };
+
+  const createMut = useCreateCategory({ onSuccess: handleCreateSuccess });
   const updateMut = useUpdateCategory({ onSuccess: (id) => onSuccess(id) });
   const deleteMut = useDeleteCategory();
 
@@ -107,6 +129,18 @@ export function CategoryFormModal({ mode, tree, onClose, onSuccess }: CategoryFo
     mode: 'onBlur',
   });
 
+  const watchedParentId = watch('parentId');
+  const resolvedCategoryLevel = useMemo(() => {
+    if (editingNode) {
+      return editingNode.level || 1;
+    }
+    if (watchedParentId) {
+      const parentNode = findNodeById(tree, watchedParentId);
+      return parentNode ? (parentNode.level || 1) + 1 : 1;
+    }
+    return 1;
+  }, [editingNode, watchedParentId, tree]);
+
   // Reset form when mode changes
   useEffect(() => {
     if (mode) {
@@ -114,6 +148,7 @@ export function CategoryFormModal({ mode, tree, onClose, onSuccess }: CategoryFo
         ? categoryToFormValues(editingNode)
         : { ...DEFAULT_FORM_VALUES, parentId: mode.type === 'create' ? (mode.parentId ?? undefined) : undefined };
       reset(vals);
+      setPendingFiles({});
       setActiveTab('basic');
     }
   }, [mode, editingNode, reset]);
@@ -274,7 +309,7 @@ export function CategoryFormModal({ mode, tree, onClose, onSuccess }: CategoryFo
     }
   }, [editingId, deleteMut, onClose]);
 
-  const isMutating = createMut.isPending || updateMut.isPending;
+  const isMutating = createMut.isPending || updateMut.isPending || isUploadingPendingFiles;
   const slug = watch('slug');
 
   if (!mode) return null;
@@ -343,7 +378,16 @@ export function CategoryFormModal({ mode, tree, onClose, onSuccess }: CategoryFo
                 <BasicInfoTab register={register} setValue={setValue} watch={watch} errors={errors} tree={tree} editingId={editingId} />
               )}
               {activeTab === 'display' && (
-                <DisplayTab register={register} setValue={setValue} watch={watch} />
+                <DisplayTab
+                  register={register}
+                  setValue={setValue}
+                  watch={watch}
+                  categoryLevel={resolvedCategoryLevel}
+                  categoryId={editingId}
+                  categoryNode={editingNode}
+                  pendingFiles={pendingFiles}
+                  setPendingFiles={setPendingFiles}
+                />
               )}
               {activeTab === 'visibility' && (
                 <VisibilityTab register={register} watch={watch} />

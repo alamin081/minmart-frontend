@@ -55,7 +55,9 @@ const BatchRow = memo(function BatchRow({ b }: { b: InventoryBatch }) {
           </div>
           <div className="min-w-0">
             <p className="text-sm font-medium text-gray-700 truncate">{b.variant.product.name}</p>
-            <p className="text-[11px] text-gray-400">{b.variant.unit_display}</p>
+            <p className="text-[11px] text-gray-400 font-mono">
+              {b.variant.unitDisplay} · SKU: {b.variant.sku}
+            </p>
           </div>
         </div>
       </td>

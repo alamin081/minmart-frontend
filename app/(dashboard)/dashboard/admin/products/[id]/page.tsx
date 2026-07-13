@@ -14,7 +14,7 @@ import {
   TrendingUp, DollarSign, ShoppingCart, AlertCircle,
 } from 'lucide-react';
 import { useProduct, useDeleteProduct } from '@/modules/catalog/hooks/useProducts';
-import { useVariants, useCreateVariant, useUpdateVariant, useDeleteVariant, useSetDefaultVariant } from '@/modules/catalog/hooks/useVariants';
+import { useVariants, useCreateVariant, useUpdateVariant, useDeleteVariant } from '@/modules/catalog/hooks/useVariants';
 import { useUpdateTags } from '@/modules/catalog/hooks/useProductTags';
 import { useProductImages, useUploadImage, useDeleteImage } from '@/modules/catalog/hooks/useProductImages';
 import { VariantDisplay } from '@/components/shared/VariantDisplay';
@@ -23,7 +23,7 @@ import { TagBadge, TagBadgeList } from '@/components/shared/TagBadge';
 import { TagSelector } from '@/components/shared/TagSelector';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import {
-  getDefaultVariant, formatVariantUnit, calculateDiscountPercent,
+  formatVariantUnit, calculateDiscountPercent,
   type Product, type ProductVariant,
 } from '@/types/product.types';
 
@@ -57,7 +57,6 @@ function StatusBadge({ status }: { status: string }) {
 // ═══════════════════════════════════════════════════════════
 
 function VariantsTab({ product, variants, isLoading }: { product: Product; variants: ProductVariant[]; isLoading: boolean }) {
-  const setDefaultMut = useSetDefaultVariant();
   const deleteVariantMut = useDeleteVariant();
   const [deleteTarget, setDeleteTarget] = useState<ProductVariant | null>(null);
 
@@ -91,7 +90,6 @@ function VariantsTab({ product, variants, isLoading }: { product: Product; varia
           <table className="w-full">
             <thead>
               <tr className="border-b border-gray-100 bg-gray-50/50">
-                <th className="text-left text-xs font-semibold text-gray-500 uppercase px-5 py-3 w-10"></th>
                 <th className="text-left text-xs font-semibold text-gray-500 uppercase px-5 py-3">Variant</th>
                 <th className="text-left text-xs font-semibold text-gray-500 uppercase px-5 py-3">Price</th>
                 <th className="text-left text-xs font-semibold text-gray-500 uppercase px-5 py-3">Cost</th>
@@ -109,19 +107,6 @@ function VariantsTab({ product, variants, isLoading }: { product: Product; varia
 
                 return (
                   <tr key={v.id} className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
-                    {/* Default star */}
-                    <td className="px-5 py-4">
-                      <button
-                        onClick={() => {
-                          if (!v.is_default) setDefaultMut.mutate({ productId: product.id, variantId: v.id });
-                        }}
-                        className={`transition-colors ${v.is_default ? 'text-amber-400' : 'text-gray-200 hover:text-amber-300'}`}
-                        title={v.is_default ? 'Default variant' : 'Set as default'}
-                      >
-                        <Star size={16} className={v.is_default ? 'fill-amber-400' : ''} />
-                      </button>
-                    </td>
-
                     {/* Variant name + unit */}
                     <td className="px-5 py-4">
                       <div>
@@ -493,7 +478,7 @@ export default function ProductDetailPage() {
     );
   }
 
-  const defaultVariant = getDefaultVariant(product);
+  const firstVariant = product.variants?.[0];
   const tags = product.tags?.map((t: any) => t.tag || t) || [];
   const primaryImage = product.images?.find((img) => img.sort_order === 0) || product.images?.[0];
 
@@ -562,10 +547,10 @@ export default function ProductDetailPage() {
               <p className="text-sm text-gray-500 mt-1">{product.category.name}</p>
             )}
 
-            {/* Default variant price */}
-            {defaultVariant && (
+            {/* First variant price */}
+            {firstVariant && (
               <div className="mt-3">
-                <VariantDisplay variant={defaultVariant} size="md" />
+                <VariantDisplay variant={firstVariant} size="md" />
               </div>
             )}
 

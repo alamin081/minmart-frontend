@@ -53,7 +53,7 @@ export interface StockVariant {
   name: string | null;
   quantity: number;
   unit: string;
-  unit_display: string;
+  unitDisplay: string;
   sku: string;
   price: number;
   product: StockProduct;
@@ -73,16 +73,16 @@ export interface StockSupplier {
 
 export interface StockItem {
   id: number;
-  variant_id: number;
-  warehouse_id: number;
-  product_id: number;
+  variantId: number;
+  warehouseId: number;
+  productId: number;
   stock: number;
-  reserved_stock: number;
-  low_stock_threshold: number;
+  reservedStock: number;
+  lowStockThreshold: number;
   status: StockStatus;
   version: number;
-  created_at: string;
-  updated_at: string;
+  createdAt: string;
+  updatedAt: string;
   lastMovementAt: string | null;
   variant: StockVariant;
 }

@@ -9,14 +9,12 @@ import { formatVariantUnit, calculateDiscountPercent } from '@/types/product.typ
 interface VariantDisplayProps {
   variant: ProductVariant;
   showDiscount?: boolean;
-  showDefault?: boolean;
   size?: 'sm' | 'md';
 }
 
 export function VariantDisplay({
   variant,
   showDiscount = true,
-  showDefault = true,
   size = 'md',
 }: VariantDisplayProps) {
   const hasDiscount =
@@ -60,13 +58,6 @@ export function VariantDisplay({
       {hasDiscount && showDiscount && discountPercent > 0 && (
         <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-red-50 text-red-600">
           {discountPercent}% OFF
-        </span>
-      )}
-
-      {/* Default badge */}
-      {variant.is_default && showDefault && (
-        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-violet-100 text-violet-600 uppercase">
-          Default
         </span>
       )}
     </div>

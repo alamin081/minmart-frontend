@@ -59,8 +59,8 @@ export default function ProductDetailPage() {
 
   useEffect(() => {
     if (product) {
-      const defaultVar = product.defaultVariant || product.variants?.find((v) => v.is_default) || product.variants?.[0];
-      setSelectedVariant(defaultVar || null);
+      const firstVar = product.variants?.[0];
+      setSelectedVariant(firstVar || null);
     }
   }, [product]);
 
@@ -91,11 +91,14 @@ export default function ProductDetailPage() {
     );
   }
 
-  const activeVariant = selectedVariant || product.defaultVariant || product.variants?.find((v) => v.is_default) || product.variants?.[0];
+  const activeVariant = selectedVariant || product.variants?.[0];
 
   // Stock filtered by selected variant
   const variantInventory = activeVariant 
-    ? inventory.filter((inv) => !inv.variant_id || inv.variant_id === activeVariant.id)
+    ? inventory.filter((inv) => {
+        const vId = inv.variant_id || inv.variant?.id;
+        return !vId || vId === activeVariant.id;
+      })
     : inventory;
 
   const stock = getStockStatus(variantInventory);

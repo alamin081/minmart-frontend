@@ -12,6 +12,7 @@ import { generateSku } from '@/lib/validations/product.schema';
 import { useCheckSku } from '@/modules/catalog/hooks/useVariants';
 
 export interface VariantFormValues {
+  id?: number; // present for existing variants, absent for new ones
   name: string;
   sku: string;
   barcode: string;
@@ -20,7 +21,7 @@ export interface VariantFormValues {
   cost_price: string;
   quantity: string;
   unit: string;
-  is_default: boolean;
+
   is_active: boolean;
 }
 
@@ -33,7 +34,7 @@ export const EMPTY_VARIANT: VariantFormValues = {
   cost_price: '',
   quantity: '',
   unit: '',
-  is_default: false,
+
   is_active: true,
 };
 
@@ -275,19 +276,7 @@ export function VariantForm({ index, variant, productName, onChange, onRemove, e
             className={inputOk}
           />
         </div>
-        <div className="pt-5 flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onChange(index, 'is_default', !variant.is_default)}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all ${
-              variant.is_default
-                ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                : 'bg-gray-50 text-gray-400 border border-gray-100 hover:border-gray-200'
-            }`}
-          >
-            <Star size={12} className={variant.is_default ? 'fill-amber-400' : ''} />
-            Default
-          </button>
+        <div className="pt-5">
           <button
             type="button"
             onClick={() => onChange(index, 'is_active', !variant.is_active)}

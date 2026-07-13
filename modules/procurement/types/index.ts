@@ -71,7 +71,7 @@ export interface CreatePORequest {
 }
 
 export interface ReceiveItemRequest {
-  item_id: number;
+  po_item_id: number;
   received_quantity: number;
   batch_number?: string;
   expiry_date?: string;

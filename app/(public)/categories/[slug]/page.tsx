@@ -140,6 +140,13 @@ export default function CategoryDetailPage() {
     return path[path.length - 1]?.name || rootCategory.name;
   }, [rootCategory, selectedCategoryId]);
 
+  const activeCategory = useMemo(() => {
+    if (!rootCategory) return undefined;
+    if (!selectedCategoryId || selectedCategoryId === rootCategory.id) return rootCategory;
+    const path = getCategoryPath([rootCategory], selectedCategoryId);
+    return path[path.length - 1] || rootCategory;
+  }, [rootCategory, selectedCategoryId]);
+
   // Active filter count for mobile badge
   const activeFilterCount = [minPriceParam, maxPriceParam, inStockParam].filter(Boolean).length;
 
@@ -292,12 +299,33 @@ export default function CategoryDetailPage() {
 
         {/* Main Content Area */}
         <div className="flex-1 min-w-0">
+          {/* Category Cover Banner */}
+          {activeCategory?.banner_image && (
+            <div className="w-full h-32 sm:h-40 md:h-48 rounded-2xl overflow-hidden mb-5 border border-gray-100 shadow-sm relative">
+              <img
+                src={activeCategory.banner_image}
+                alt={activeCategory.name}
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-black/60 to-transparent flex flex-col justify-end p-4 sm:p-6">
+                <h2 className="text-lg sm:text-xl md:text-2xl font-black text-white">{activeCategory.name}</h2>
+                {activeCategory.description && (
+                  <p className="text-[10px] sm:text-xs text-white/95 max-w-md mt-1 line-clamp-2 leading-relaxed">{activeCategory.description}</p>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Header: Title + Sort + Mobile Filter Button */}
           <div className="flex items-start sm:items-center justify-between gap-3 mb-3 px-1">
             <div className="min-w-0">
-              <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 truncate">
-                {selectedCategoryName}
-              </h1>
+              {!activeCategory?.banner_image ? (
+                <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 truncate">
+                  {selectedCategoryName}
+                </h1>
+              ) : (
+                <span className="text-xs font-bold text-gray-400">Products</span>
+              )}
               {!showProductsSkeleton && (
                 <p className="text-[11px] sm:text-xs text-gray-400 mt-0.5">
                   {meta.total} product{meta.total !== 1 ? 's' : ''} found

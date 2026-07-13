@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { VariantDisplay } from '@/components/shared/VariantDisplay';
 import { TagBadgeList } from '@/components/shared/TagBadge';
-import { getDefaultVariant, formatVariantUnit, type Product } from '@/types/product.types';
+import { formatVariantUnit, type Product } from '@/types/product.types';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -152,7 +152,7 @@ export function ProductTable({
               </tr>
             ) : (
               products.map((p) => {
-                const defaultVariant = getDefaultVariant(p);
+                const firstVariant = p.variants?.[0];
                 const variantCount = p.variants?.length || 0;
                 const sizePreview = (p.variants || []).slice(0, 3).map(v => formatVariantUnit(v)).join(', ');
                 const moreSizes = variantCount > 3 ? ` +${variantCount - 3}` : '';
@@ -206,8 +206,8 @@ export function ProductTable({
 
                     {/* Default Price / Size */}
                     <td className="px-5 py-4">
-                      {defaultVariant ? (
-                        <VariantDisplay variant={defaultVariant} showDefault={false} size="sm" />
+                      {firstVariant ? (
+                        <VariantDisplay variant={firstVariant} size="sm" />
                       ) : (
                         <span className="text-xs text-gray-300 italic">No variants</span>
                       )}

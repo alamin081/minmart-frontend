@@ -1,6 +1,6 @@
 /**
  * Admin Products Page — Full product list with filters, sorting, pagination, bulk actions
- * Price ALWAYS from defaultVariant — never from product
+ * Pricing comes from product variants
  */
 'use client';
 

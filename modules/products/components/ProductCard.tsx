@@ -21,7 +21,7 @@ export const ProductCard = ({ product }: { product: Product }) => {
   const firstImage = product.images?.[0];
   const imageUrl = getProductImageSrc(firstImage) || '/placeholder.png';
 
-  const defaultVar = product.defaultVariant || product.variants?.find((v) => v.is_default) || product.variants?.[0];
+  const defaultVar = product.variants?.[0];
   const [selectedVariant, setSelectedVariant] = useState(defaultVar);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
@@ -53,9 +53,10 @@ export const ProductCard = ({ product }: { product: Product }) => {
   const quantity = cartItem ? cartItem.quantity : 0;
 
   // Stock (filtered by active variant)
-  const variantInventory = product.inventory?.filter(
-    (inv) => !inv.variant_id || inv.variant_id === activeVariant?.id
-  );
+  const variantInventory = product.inventory?.filter((inv) => {
+    const vId = inv.variant_id || inv.variant?.id;
+    return !vId || vId === activeVariant?.id;
+  });
   const totalStock = variantInventory && variantInventory.length > 0
     ? variantInventory.reduce((sum, inv) => sum + (inv.stock || 0), 0)
     : product.inventory?.reduce((sum, inv) => sum + (inv.stock || 0), 0) ?? null;

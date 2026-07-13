@@ -119,12 +119,11 @@ export function VariantTable({ productId }: VariantTableProps) {
                       <tr key={v.id} className="border-b border-gray-50 hover:bg-violet-50/30 transition-colors">
                         <td className="px-5 py-4">
                           <div className="flex items-center gap-3">
-                            <div className={`w-9 h-9 rounded-xl flex items-center justify-center text-sm font-bold ${v.is_default ? 'bg-violet-100 text-violet-600' : 'bg-gray-100 text-gray-500'}`}>
-                              {v.is_default ? <Star size={14} /> : v.name.charAt(0)}
+                            <div className={`w-9 h-9 rounded-xl flex items-center justify-center text-sm font-bold bg-gray-100 text-gray-500`}>
+                              {v.name.charAt(0)}
                             </div>
                             <div>
                               <p className="text-sm font-semibold text-gray-800">{v.name}</p>
-                              {v.is_default && <span className="text-[10px] font-bold text-violet-600 uppercase">Default</span>}
                             </div>
                           </div>
                         </td>

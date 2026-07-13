@@ -31,7 +31,7 @@ const EMPTY_VARIANT: VariantFormValues = {
   cost_price: '',
   barcode: '',
   weight: '',
-  is_default: false,
+
 };
 
 export default function ProductFormPage() {
@@ -88,7 +88,7 @@ export default function ProductFormPage() {
                   cost_price: v.cost_price ? String(v.cost_price) : '',
                   barcode: v.barcode || '',
                   weight: v.weight ? String(v.weight) : '',
-                  is_default: v.is_default || false,
+
                 }))
               : [],
           });

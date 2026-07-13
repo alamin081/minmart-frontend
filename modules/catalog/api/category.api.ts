@@ -43,4 +43,21 @@ export const categoryApi = {
     const res = await apiClient.delete(`/categories/${id}`);
     return res.data.data ?? res.data;
   },
+
+  async uploadImage(id: number, imageType: string, file: File): Promise<Category> {
+    const formData = new FormData();
+    formData.append('imageType', imageType);
+    formData.append('file', file);
+    const res = await apiClient.post(`/categories/${id}/images`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return res.data.data ?? res.data;
+  },
+
+  async deleteImage(id: number, imageType: string): Promise<{ success: boolean }> {
+    const res = await apiClient.delete(`/categories/${id}/images/${imageType}`);
+    return res.data;
+  },
 };

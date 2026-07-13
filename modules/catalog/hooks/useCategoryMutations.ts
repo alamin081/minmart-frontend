@@ -66,3 +66,37 @@ export function useDeleteCategory() {
     },
   });
 }
+
+export function useUploadCategoryImage(callbacks?: MutationCallbacks) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, imageType, file }: { id: number; imageType: string; file: File }) =>
+      categoryApi.uploadImage(id, imageType, file),
+    onSuccess: (updated) => {
+      qc.invalidateQueries({ queryKey: categoryKeys.tree() });
+      qc.invalidateQueries({ queryKey: categoryKeys.detail(updated.id) });
+      toast.success(`Image uploaded successfully`);
+      callbacks?.onSuccess?.(updated.id);
+    },
+    onError: (err: ApiError) => {
+      toast.error(err.message || 'Failed to upload image');
+    },
+  });
+}
+
+export function useDeleteCategoryImage(callbacks?: MutationCallbacks) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, imageType }: { id: number; imageType: string }) =>
+      categoryApi.deleteImage(id, imageType),
+    onSuccess: (_, { id }) => {
+      qc.invalidateQueries({ queryKey: categoryKeys.tree() });
+      qc.invalidateQueries({ queryKey: categoryKeys.detail(id) });
+      toast.success(`Image removed successfully`);
+      callbacks?.onSuccess?.(id);
+    },
+    onError: (err: ApiError) => {
+      toast.error(err.message || 'Failed to remove image');
+    },
+  });
+}

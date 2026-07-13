@@ -1,39 +1,116 @@
 /**
- * Create Purchase Order — Multi-item PO form
+ * Create Purchase Order — Multi-item PO form with Enterprise UX
  */
 'use client';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useQuery } from '@tanstack/react-query';
 import { useSuppliers } from '@/modules/procurement/hooks';
 import { useWarehouses } from '@/modules/inventory/hooks';
-import { useCreatePO } from '@/modules/procurement/hooks';
-import type { CreatePOItemRequest } from '@/modules/procurement/types';
-import { ArrowLeft, FileText, Plus, Trash2, Save, Loader2 } from 'lucide-react';
+import { useCreatePO, usePurchaseOrders } from '@/modules/procurement/hooks';
+import { productApi } from '@/lib/api/product.api';
+import { inventoryApi } from '@/modules/inventory/api/inventory.api';
+
+// Components
+import { SmartProcurementDashboard } from './components/SmartProcurementDashboard';
+import { ProductSearchAutocomplete } from './components/ProductSearchAutocomplete';
+import { LineItemsTable } from './components/LineItemsTable';
+import { SummaryPanel } from './components/SummaryPanel';
+
+import { ArrowLeft, FileText, Calendar, Clock, Landmark } from 'lucide-react';
+
+interface POFormItem {
+  key: number;
+  variant_id: number;
+  name: string;
+  sku: string;
+  suggested_cost: number;
+  quantity: number;
+  unit_cost: number;
+  brandName?: string;
+  categoryName?: string;
+  stock?: number;
+  reserved?: number;
+  available?: number;
+  supplierMeta?: {
+    lastCost: number;
+    lastDate: string;
+    supplierName: string;
+  };
+}
 
 export default function CreatePOPage() {
   const router = useRouter();
   const { data: suppliers } = useSuppliers();
   const { data: warehouses } = useWarehouses();
+  const { data: purchaseOrders = [] } = usePurchaseOrders();
   const createMut = useCreatePO();
 
   const [supplierId, setSupplierId] = useState(0);
   const [warehouseId, setWarehouseId] = useState(0);
   const [notes, setNotes] = useState('');
-  const [items, setItems] = useState<(CreatePOItemRequest & { key: number })[]>([{ key: Date.now(), variant_id: 0, quantity: 1, unit_cost: 0 }]);
+  const [items, setItems] = useState<POFormItem[]>([]);
+  const [expectedDate, setExpectedDate] = useState('');
+  const [reference, setReference] = useState('');
+
+  // Fetch all products (up to 1000) for derived segments
+  const { data: allProductsData } = useQuery({
+    queryKey: ['products', { page: 1, limit: 1000 }],
+    queryFn: () => productApi.getAll({ page: 1, limit: 1000 }),
+    staleTime: 60_000,
+  });
+
+  // Fetch all stock items (up to 1000) for stock status calculations
+  const { data: allStockData } = useQuery({
+    queryKey: ['inventory', 'stock', { page: 1, limit: 1000 }],
+    queryFn: () => inventoryApi.getStock({ page: 1, limit: 1000 }),
+    staleTime: 60_000,
+  });
+
+  const productsList = allProductsData?.data || [];
+  const stocksList = allStockData?.data || [];
 
   const inp = "w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm text-gray-900 focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all placeholder:text-gray-300";
 
-  const addItem = () => setItems((p) => [...p, { key: Date.now(), variant_id: 0, quantity: 1, unit_cost: 0 }]);
-  const removeItem = (key: number) => setItems((p) => p.filter((i) => i.key !== key));
-  const updateItem = (key: number, field: string, value: number) => setItems((p) => p.map((i) => i.key === key ? { ...i, [field]: value } : i));
+  const handleAddVariant = (variant: any) => {
+    const isAdded = items.some((i) => i.variant_id === variant.id);
+    if (isAdded) return;
 
+    setItems((p) => [
+      ...p,
+      {
+        key: Date.now() + Math.random(),
+        variant_id: variant.id,
+        name: variant.name,
+        sku: variant.sku,
+        suggested_cost: variant.cost_price,
+        quantity: 1,
+        unit_cost: variant.cost_price,
+        brandName: variant.brandName,
+        categoryName: variant.categoryName,
+        stock: variant.stock,
+        reserved: variant.reserved,
+        available: variant.available,
+        supplierMeta: variant.supplierMeta,
+      },
+    ]);
+  };
+
+  const handleRemoveItem = (key: number) => setItems((p) => p.filter((i) => i.key !== key));
+  const handleUpdateQty = (key: number, qty: number) => 
+    setItems((p) => p.map((i) => i.key === key ? { ...i, quantity: qty } : i));
+  const handleUpdateCost = (key: number, cost: number) => 
+    setItems((p) => p.map((i) => i.key === key ? { ...i, unit_cost: cost } : i));
+
+  const totalQty = items.reduce((s, i) => s + i.quantity, 0);
   const subtotal = items.reduce((s, i) => s + i.quantity * i.unit_cost, 0);
-  const isValid = supplierId > 0 && warehouseId > 0 && items.length > 0 && items.every((i) => i.variant_id > 0 && i.quantity > 0 && i.unit_cost > 0);
+  const isValid = supplierId > 0 && warehouseId > 0 && items.length > 0 && items.every((i) => i.variant_id > 0 && i.quantity > 0 && i.unit_cost >= 0);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isValid) return;
     createMut.mutate({
       supplier_id: supplierId,
       warehouse_id: warehouseId,
@@ -43,89 +120,107 @@ export default function CreatePOPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-6 max-w-7xl pb-16">
       <div className="flex items-center gap-3">
         <Link href="/dashboard/admin/procurement/purchase-orders" className="p-2 rounded-xl bg-white border border-gray-200 hover:bg-gray-50"><ArrowLeft size={18} className="text-gray-500" /></Link>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-3">
+          <h1 className="text-2xl font-black text-gray-900 flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center shadow-lg shadow-blue-200"><FileText className="text-white" size={22} /></div>
             Create Purchase Order
           </h1>
-          <p className="text-sm text-gray-400 mt-1 ml-[52px]">Add items and submit for approval</p>
+          <p className="text-sm text-gray-400 mt-1 ml-[52px]">Select supplier, warehouse, and utilize smart indicators to purchase inventory</p>
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Header */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
-          <h3 className="text-sm font-bold text-gray-800 uppercase tracking-wide">Order Details</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Header Details Panel */}
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-6">
+          <div className="flex items-center gap-2 border-b border-gray-50 pb-3">
+            <Landmark className="text-blue-500" size={16} />
+            <h3 className="text-sm font-bold text-gray-800 uppercase tracking-wide">Procurement Parameters</h3>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Supplier <span className="text-red-500">*</span></label>
-              <select value={supplierId} onChange={(e) => setSupplierId(Number(e.target.value))} className={inp}>
+              <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Supplier <span className="text-red-500">*</span></label>
+              <select value={supplierId} onChange={(e) => setSupplierId(Number(e.target.value))} className={inp + (supplierId === 0 ? " border-red-200 bg-red-50/10 focus:ring-red-100" : "")}>
                 <option value={0}>Select supplier...</option>
                 {suppliers?.filter((s) => s.is_active).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Warehouse <span className="text-red-500">*</span></label>
-              <select value={warehouseId} onChange={(e) => setWarehouseId(Number(e.target.value))} className={inp}>
+              <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Warehouse <span className="text-red-500">*</span></label>
+              <select value={warehouseId} onChange={(e) => setWarehouseId(Number(e.target.value))} className={inp + (warehouseId === 0 ? " border-red-200 bg-red-50/10 focus:ring-red-100" : "")}>
                 <option value={0}>Select warehouse...</option>
                 {warehouses?.filter((w) => w.is_active).map((w) => <option key={w.id} value={w.id}>{w.name} ({w.code})</option>)}
               </select>
             </div>
-          </div>
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Notes</label>
-            <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className={inp + ' resize-none'} placeholder="Internal notes" />
-          </div>
-        </div>
-
-        {/* Line Items */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-gray-800 uppercase tracking-wide">Line Items</h3>
-            <button type="button" onClick={addItem} className="flex items-center gap-1.5 text-sm text-blue-600 font-semibold hover:text-blue-700"><Plus size={15} /> Add Item</button>
-          </div>
-          <div className="space-y-3">
-            {items.map((item, idx) => (
-              <div key={item.key} className="flex items-end gap-3 p-4 bg-gray-50 rounded-xl">
-                <div className="flex-1">
-                  <label className="block text-xs font-semibold text-gray-500 mb-1">Variant ID {idx + 1}</label>
-                  <input type="number" min="1" value={item.variant_id || ''} onChange={(e) => updateItem(item.key, 'variant_id', Number(e.target.value))} className={inp} placeholder="Variant ID" />
-                </div>
-                <div className="w-28">
-                  <label className="block text-xs font-semibold text-gray-500 mb-1">Quantity</label>
-                  <input type="number" min="1" value={item.quantity || ''} onChange={(e) => updateItem(item.key, 'quantity', Number(e.target.value))} className={inp} />
-                </div>
-                <div className="w-36">
-                  <label className="block text-xs font-semibold text-gray-500 mb-1">Unit Cost (৳)</label>
-                  <input type="number" min="0" step="0.01" value={item.unit_cost || ''} onChange={(e) => updateItem(item.key, 'unit_cost', Number(e.target.value))} className={inp} />
-                </div>
-                <div className="w-28 text-right">
-                  <p className="text-xs text-gray-400 mb-1">Line Total</p>
-                  <p className="text-sm font-bold text-gray-800">৳{(item.quantity * item.unit_cost).toLocaleString()}</p>
-                </div>
-                <button type="button" onClick={() => removeItem(item.key)} disabled={items.length <= 1} className="p-2 rounded-lg hover:bg-red-50 text-gray-400 hover:text-red-500 disabled:opacity-30"><Trash2 size={16} /></button>
+            <div>
+              <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Expected Delivery Date</label>
+              <div className="relative">
+                <input 
+                  type="date" 
+                  value={expectedDate} 
+                  onChange={(e) => setExpectedDate(e.target.value)} 
+                  className={inp} 
+                />
               </div>
-            ))}
-          </div>
-          <div className="flex justify-end pt-4 border-t border-gray-100">
-            <div className="text-right">
-              <p className="text-xs text-gray-400">Subtotal</p>
-              <p className="text-xl font-bold text-gray-900">৳{subtotal.toLocaleString()}</p>
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">External Reference #</label>
+              <input 
+                type="text" 
+                value={reference} 
+                onChange={(e) => setReference(e.target.value)} 
+                placeholder="e.g. PO-SUP-982"
+                className={inp} 
+              />
             </div>
           </div>
+          <div>
+            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Internal Memo / Notes</label>
+            <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className={inp + ' resize-none'} placeholder="Internal notes for validation" />
+          </div>
         </div>
 
-        <div className="flex justify-end gap-3">
-          <Link href="/dashboard/admin/procurement/purchase-orders" className="px-5 py-2.5 border border-gray-200 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-50">Cancel</Link>
-          <button type="submit" disabled={createMut.isPending || !isValid}
-            className="flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-blue-600 to-blue-500 text-white rounded-xl text-sm font-bold disabled:from-gray-300 disabled:to-gray-300 shadow-lg shadow-blue-200 disabled:shadow-none transition-all">
-            {createMut.isPending ? <Loader2 className="animate-spin" size={15} /> : <Save size={15} />}
-            {createMut.isPending ? 'Creating...' : 'Create Purchase Order'}
-          </button>
+        {/* Smart Dashboard Row */}
+        <SmartProcurementDashboard
+          supplierId={supplierId}
+          warehouseId={warehouseId}
+          products={productsList}
+          stocks={stocksList}
+          purchaseOrders={purchaseOrders}
+          items={items}
+          onAddVariant={handleAddVariant}
+        />
+
+        {/* Search Autocomplete Row */}
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+          <ProductSearchAutocomplete
+            supplierId={supplierId}
+            warehouseId={warehouseId}
+            stocks={stocksList}
+            purchaseOrders={purchaseOrders}
+            items={items}
+            onAddVariant={handleAddVariant}
+          />
         </div>
+
+        {/* Line Items Table */}
+        <LineItemsTable
+          items={items}
+          onRemoveItem={handleRemoveItem}
+          onUpdateQty={handleUpdateQty}
+          onUpdateCost={handleUpdateCost}
+        />
+
+        {/* Sticky Summary footer */}
+        <SummaryPanel
+          itemsCount={items.length}
+          totalQty={totalQty}
+          subtotal={subtotal}
+          isValid={isValid}
+          isPending={createMut.isPending}
+        />
       </form>
     </div>
   );

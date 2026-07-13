@@ -6,7 +6,7 @@
 'use client';
 
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
-import { FolderTree, Plus, RefreshCw, WifiOff } from 'lucide-react';
+import { FolderTree, Plus, RefreshCw, WifiOff, AlertCircle } from 'lucide-react';
 import { CategoryStatsBar } from '@/components/admin/CategoryStatsBar';
 import { CategoryTreeView } from './CategoryTreeView';
 import { CategoryFormModal } from './CategoryFormModal';
@@ -113,6 +113,11 @@ export function CategoryPage() {
 
   const [modalMode, setModalMode] = useState<CategoryModalMode | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<CategoryTreeNode | null>(null);
+  const [blockedDetails, setBlockedDetails] = useState<{
+    products: { id: number; name: string }[];
+    children: { id: number; name: string }[];
+    categoryName: string;
+  } | null>(null);
   const deleteMut = useDeleteCategory();
 
   // ── Handlers ──
@@ -130,13 +135,27 @@ export function CategoryPage() {
   }, []);
 
   const handleDelete = useCallback((category: CategoryTreeNode) => {
+    setBlockedDetails(null);
     setDeleteTarget(category);
   }, []);
 
   const confirmDelete = useCallback(() => {
     if (deleteTarget) {
       deleteMut.mutate(deleteTarget.id, {
-        onSuccess: () => setDeleteTarget(null),
+        onSuccess: () => {
+          setDeleteTarget(null);
+          setBlockedDetails(null);
+        },
+        onError: (err: any) => {
+          const apiErrorData = err.data;
+          if (apiErrorData?.code === 'CATEGORY_DELETE_BLOCKED') {
+            setBlockedDetails({
+              products: apiErrorData.details?.products || [],
+              children: apiErrorData.details?.children || [],
+              categoryName: deleteTarget.name,
+            });
+          }
+        },
       });
     }
   }, [deleteTarget, deleteMut]);
@@ -232,7 +251,7 @@ export function CategoryPage() {
 
       {/* Delete Confirmation */}
       <ConfirmDialog
-        open={!!deleteTarget}
+        open={!!deleteTarget && !blockedDetails}
         title="Delete Category"
         message={
           deleteTarget?.children?.length
@@ -245,6 +264,62 @@ export function CategoryPage() {
         onConfirm={confirmDelete}
         onCancel={() => setDeleteTarget(null)}
       />
+
+      {/* Blocked Deletion Dialog */}
+      {blockedDetails && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-2xl max-w-md w-full p-6 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center text-red-600 shrink-0">
+                <AlertCircle size={22} />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-gray-900">Deletion Blocked</h3>
+                <p className="text-xs text-gray-500 mt-1">
+                  Cannot delete category &ldquo;{blockedDetails.categoryName}&rdquo; because it has active associations.
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-3 max-h-60 overflow-y-auto">
+              {blockedDetails.children.length > 0 && (
+                <div className="space-y-1.5">
+                  <p className="text-xs font-bold text-gray-700">Subcategories ({blockedDetails.children.length}):</p>
+                  <ul className="text-xs text-gray-600 bg-gray-50 rounded-xl p-3 space-y-1 font-mono">
+                    {blockedDetails.children.map((c) => (
+                      <li key={c.id}>• [ID: {c.id}] {c.name}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {blockedDetails.products.length > 0 && (
+                <div className="space-y-1.5">
+                  <p className="text-xs font-bold text-gray-700">Products ({blockedDetails.products.length}):</p>
+                  <ul className="text-xs text-gray-600 bg-gray-50 rounded-xl p-3 space-y-1 font-mono">
+                    {blockedDetails.products.map((p) => (
+                      <li key={p.id}>• [ID: {p.id}] {p.name}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setBlockedDetails(null);
+                  setDeleteTarget(null);
+                }}
+                className="px-4 py-2 bg-gray-100 text-gray-800 text-sm font-bold rounded-xl hover:bg-gray-200 transition-colors"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

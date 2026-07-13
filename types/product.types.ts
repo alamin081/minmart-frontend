@@ -186,7 +186,7 @@ export interface Product {
   images?: ProductImage[];
   inventory?: Inventory[];
   variants?: ProductVariant[];
-  defaultVariant?: ProductVariant;
+
   /** Product tags (e.g., organic, new, bestseller) */
   tags?: { id: number; tag: string; created_at: string }[];
 
@@ -247,7 +247,7 @@ export interface ProductVariant {
   // ───────────────────────────────────────
   status: string;
   is_active: boolean;
-  is_default: boolean;
+
   sort_order: number;
   attribute_values?: ProductVariantAttributeValue[];
   created_at?: string;
@@ -305,6 +305,7 @@ export interface Category {
   icon?: string;
   banner_image?: string;
   theme_color?: string;
+  images?: any[];
 
   // ─── SEO ───────────────────────────────────────────────
   seo_title?: string;
@@ -408,7 +409,7 @@ export interface CreateVariantRequest {
   unit?: UnitType;
   compare_at_price?: number;
   // ───────────────────────────────────────
-  is_default?: boolean;
+
   is_active?: boolean;
   attribute_value_ids?: number[];
 }
@@ -515,10 +516,3 @@ export function formatVariantUnit(variant: Pick<ProductVariant, 'quantity' | 'un
   return variant.name || '—';
 }
 
-/**
- * Get the default variant from a product, or the first variant.
- */
-export function getDefaultVariant(product: Product): ProductVariant | undefined {
-  if (!product.variants || product.variants.length === 0) return undefined;
-  return product.variants.find((v) => v.is_default) || product.variants[0];
-}

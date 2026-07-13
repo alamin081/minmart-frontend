@@ -31,7 +31,7 @@ export const variantSchema = z.object({
   cost_price: z.number().min(0).optional().nullable(),
   quantity: z.number().positive('Quantity must be greater than 0').optional().nullable(),
   unit: z.enum(unitTypeValues).optional().nullable(),
-  is_default: z.boolean().optional().default(false),
+
   is_active: z.boolean().optional().default(true),
   sort_order: z.number().optional(),
 }).superRefine((data, ctx) => {

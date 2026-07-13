@@ -62,8 +62,8 @@ export function RestockModal({ item, onClose }: RestockModalProps) {
       if (!item || !quantity || quantity <= 0) return;
 
       const dto: RestockDto = {
-        variantId: item.variant_id,
-        warehouseId: item.warehouse_id,
+        variantId: item.variantId,
+        warehouseId: item.warehouseId,
         quantity: Number(quantity),
         ...(supplierId && { supplierId }),
         ...(batchNumber && { batchNumber }),
@@ -80,12 +80,11 @@ export function RestockModal({ item, onClose }: RestockModalProps) {
 
   if (!item) return null;
 
-  const { available, status } = computeStockState(item.stock, item.reserved_stock, item.low_stock_threshold);
+  const { available } = computeStockState(item.stock, item.reservedStock, item.lowStockThreshold);
   const qty = Number(quantity) || 0;
   const newStock = item.stock + qty;
-  const newAvailable = newStock - item.reserved_stock;
-  const newStatus: StockStatus = newAvailable <= 0 ? 'OUT_OF_STOCK' as StockStatus : newAvailable <= item.low_stock_threshold ? 'LOW_STOCK' as StockStatus : 'IN_STOCK' as StockStatus;
-  const newStatusCfg = STOCK_STATUS_CONFIG[newStatus];
+  const newAvailable = newStock - item.reservedStock;
+  const newStatusCfg = STOCK_STATUS_CONFIG[newAvailable <= 0 ? 'OUT_OF_STOCK' : newAvailable <= item.lowStockThreshold ? 'LOW_STOCK' : 'IN_STOCK'];
 
   const today = new Date().toISOString().slice(0, 10);
   const isExpiryClose = expiryDate && new Date(expiryDate).getTime() - Date.now() < 30 * 24 * 60 * 60 * 1000 && new Date(expiryDate).getTime() > Date.now();
@@ -105,7 +104,7 @@ export function RestockModal({ item, onClose }: RestockModalProps) {
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-lg font-bold text-gray-900">Restock: {item.variant.product.name}</h2>
-                <p className="text-xs text-gray-400 mt-0.5">{item.variant.unit_display} · SKU: {item.variant.sku}</p>
+                <p className="text-xs text-gray-400 mt-0.5">{item.variant.unitDisplay} · SKU: {item.variant.sku}</p>
               </div>
               <button onClick={onClose} className="p-2 rounded-lg hover:bg-gray-100 text-gray-400" aria-label="Close"><X size={20} /></button>
             </div>
@@ -116,8 +115,8 @@ export function RestockModal({ item, onClose }: RestockModalProps) {
             <div className="grid grid-cols-3 gap-3">
               {[
                 { label: 'Available', value: formatStockDisplay(available), color: available === 0 ? 'text-red-600' : 'text-gray-900' },
-                { label: 'Reserved', value: formatStockDisplay(item.reserved_stock), color: 'text-gray-500' },
-                { label: 'Threshold', value: formatStockDisplay(item.low_stock_threshold), color: 'text-gray-500' },
+                { label: 'Reserved', value: formatStockDisplay(item.reservedStock), color: 'text-gray-500' },
+                { label: 'Threshold', value: formatStockDisplay(item.lowStockThreshold), color: 'text-gray-500' },
               ].map((s) => (
                 <div key={s.label} className="bg-gray-50 rounded-xl p-3 text-center">
                   <p className="text-[10px] font-semibold text-gray-400 uppercase">{s.label}</p>

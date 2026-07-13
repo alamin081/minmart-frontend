@@ -19,33 +19,17 @@ interface VariantsStepProps {
 export function VariantsStep({ variants, productName, onChange, errors = {} }: VariantsStepProps) {
   const addVariant = () => {
     const newVariant = { ...EMPTY_VARIANT };
-    // First variant auto-set as default
-    if (variants.length === 0) {
-      newVariant.is_default = true;
-    }
     onChange([...variants, newVariant]);
   };
 
   const updateVariant = (index: number, field: string, value: unknown) => {
     const updated = [...variants];
     updated[index] = { ...updated[index], [field]: value };
-
-    // If setting as default, unset all others
-    if (field === 'is_default' && value === true) {
-      updated.forEach((v, i) => {
-        if (i !== index) updated[i] = { ...v, is_default: false };
-      });
-    }
-
     onChange(updated);
   };
 
   const removeVariant = (index: number) => {
     const updated = variants.filter((_, i) => i !== index);
-    // If removed variant was default and there are still variants, set first as default
-    if (variants[index].is_default && updated.length > 0) {
-      updated[0] = { ...updated[0], is_default: true };
-    }
     onChange(updated);
   };
 
@@ -55,7 +39,6 @@ export function VariantsStep({ variants, productName, onChange, errors = {} }: V
       name: `${tv.quantity} ${UNIT_LABELS[tv.unit]}`,
       quantity: String(tv.quantity),
       unit: tv.unit,
-      is_default: variants.length === 0 && idx === 0,
     }));
     onChange([...variants, ...newVariants]);
   };
@@ -125,13 +108,9 @@ export function VariantsStep({ variants, productName, onChange, errors = {} }: V
               return (
                 <div
                   key={idx}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border ${
-                    v.is_default
-                      ? 'bg-amber-50 border-amber-200 text-amber-800'
-                      : 'bg-white border-gray-200 text-gray-700'
-                  }`}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border bg-white border-gray-200 text-gray-700`}
                 >
-                  {v.is_default && <span className="text-amber-500">★</span>}
+
                   <span className="font-bold">{label}</span>
                   <span className="text-gray-400">—</span>
                   {v.compare_at_price && Number(v.compare_at_price) > Number(v.price) && (

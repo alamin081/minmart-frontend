@@ -52,8 +52,8 @@ export function AdjustStockModal({ item, onClose }: AdjustStockModalProps) {
     if (!item || quantity === '' || !reason) return;
 
     const dto: AdjustStockDto = {
-      variantId: item.variant_id,
-      warehouseId: item.warehouse_id,
+      variantId: item.variantId,
+      warehouseId: item.warehouseId,
       adjustmentType: adjustType,
       quantity: Number(quantity),
       reason,
@@ -65,11 +65,11 @@ export function AdjustStockModal({ item, onClose }: AdjustStockModalProps) {
 
   if (!item) return null;
 
-  const { available } = computeStockState(item.stock, item.reserved_stock, item.low_stock_threshold);
+  const { available } = computeStockState(item.stock, item.reservedStock, item.lowStockThreshold);
   const qty = Number(quantity) || 0;
   const adjusted = calculateAdjustedStock(item.stock, adjustType, qty);
-  const newAvailable = adjusted.newStock - item.reserved_stock;
-  const newStatus: StockStatus = newAvailable <= 0 ? 'OUT_OF_STOCK' as StockStatus : newAvailable <= item.low_stock_threshold ? 'LOW_STOCK' as StockStatus : 'IN_STOCK' as StockStatus;
+  const newAvailable = adjusted.newStock - item.reservedStock;
+  const newStatus: StockStatus = newAvailable <= 0 ? 'OUT_OF_STOCK' as StockStatus : newAvailable <= item.lowStockThreshold ? 'LOW_STOCK' as StockStatus : 'IN_STOCK' as StockStatus;
   const newStatusCfg = STOCK_STATUS_CONFIG[newStatus];
 
   const isOtherReason = reason === 'other';
@@ -88,7 +88,7 @@ export function AdjustStockModal({ item, onClose }: AdjustStockModalProps) {
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-lg font-bold text-gray-900">Adjust Stock: {item.variant.product.name}</h2>
-                <p className="text-xs text-gray-400 mt-0.5">{item.variant.unit_display} · SKU: {item.variant.sku}</p>
+                <p className="text-xs text-gray-400 mt-0.5">{item.variant.unitDisplay} · SKU: {item.variant.sku}</p>
               </div>
               <button onClick={onClose} className="p-2 rounded-lg hover:bg-gray-100 text-gray-400" aria-label="Close"><X size={20} /></button>
             </div>
@@ -104,7 +104,7 @@ export function AdjustStockModal({ item, onClose }: AdjustStockModalProps) {
               {[
                 { label: 'Available', value: formatStockDisplay(available) },
                 { label: 'Stock', value: formatStockDisplay(item.stock) },
-                { label: 'Reserved', value: formatStockDisplay(item.reserved_stock) },
+                { label: 'Reserved', value: formatStockDisplay(item.reservedStock) },
               ].map((s) => (
                 <div key={s.label} className="bg-gray-50 rounded-xl p-3 text-center">
                   <p className="text-[10px] font-semibold text-gray-400 uppercase">{s.label}</p>

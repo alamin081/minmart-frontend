@@ -94,8 +94,8 @@ export function ProductWizard({ product }: ProductWizardProps) {
         name: product.name || '',
         slug: product.slug || '',
         description: product.description || '',
-        category_id: product.category_id || undefined,
-        brand_id: product.brand_id || undefined,
+        category_id: product.category?.id || product.category_id || undefined,
+        brand_id: product.brand?.id || product.brand_id || undefined,
         status: product.status || 'DRAFT',
         is_featured: product.is_featured || false,
         tags: product.tags?.map((t: any) => t.tag || t) || [],
@@ -121,6 +121,7 @@ export function ProductWizard({ product }: ProductWizardProps) {
 
       if (product.variants && product.variants.length > 0) {
         setVariants(product.variants.map((v) => ({
+          id: v.id, // preserve DB id for update
           name: v.name || '',
           sku: v.sku || '',
           barcode: v.barcode || '',
@@ -129,7 +130,6 @@ export function ProductWizard({ product }: ProductWizardProps) {
           cost_price: v.cost_price ? String(v.cost_price) : '',
           quantity: v.quantity != null ? String(v.quantity) : '',
           unit: (v.unit || '') as string,
-          is_default: v.is_default || false,
           is_active: v.is_active !== false,
         })));
       }
@@ -303,9 +303,10 @@ export function ProductWizard({ product }: ProductWizardProps) {
           name: v.name?.trim() || (v.quantity && v.unit ? `${v.quantity} ${UNIT_LABELS[v.unit as UnitType] || v.unit}` : 'Standard'),
           sku: v.sku.trim(),
           price: parseFloat(v.price) || 0,
-          is_default: v.is_default,
           is_active: v.is_active,
         };
+        // Preserve variant id for existing variants (enables update vs create)
+        if (v.id) variant.id = v.id;
         if (v.barcode?.trim()) variant.barcode = v.barcode.trim();
         if (v.cost_price && parseFloat(v.cost_price) > 0) {
           variant.cost_price = parseFloat(v.cost_price);

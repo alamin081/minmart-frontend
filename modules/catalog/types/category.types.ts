@@ -3,6 +3,16 @@
  * Zero `any` types. Uses Pick, Omit, Partial generics.
  */
 
+export interface CategoryImage {
+  id: number;
+  imageType: string;
+  imageUrl: string | null;
+  mimeType: string;
+  fileSize: number;
+  sortOrder: number;
+  createdAt: string;
+}
+
 // ── Core Category (flat from API) ────────────────────────
 
 export interface Category {
@@ -29,6 +39,7 @@ export interface Category {
   created_at: string;
   updated_at: string;
   product_count?: number;
+  images?: CategoryImage[];
 }
 
 // ── Tree Node (recursive children) ───────────────────────

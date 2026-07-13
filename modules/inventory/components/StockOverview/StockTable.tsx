@@ -35,14 +35,14 @@ interface StockTableProps {
 
 function ThresholdCell({ item }: { item: StockItem }) {
   const [isEditing, setIsEditing] = useState(false);
-  const [value, setValue] = useState(item.low_stock_threshold);
+  const [value, setValue] = useState(item.lowStockThreshold);
   const inputRef = useRef<HTMLInputElement>(null);
   const thresholdMut = useUpdateThreshold();
 
   // Sync when item updates (but NOT while editing)
   useEffect(() => {
-    if (!isEditing) setValue(item.low_stock_threshold);
-  }, [item.low_stock_threshold, isEditing]);
+    if (!isEditing) setValue(item.lowStockThreshold);
+  }, [item.lowStockThreshold, isEditing]);
 
   const startEdit = useCallback(() => {
     setIsEditing(true);
@@ -51,22 +51,22 @@ function ThresholdCell({ item }: { item: StockItem }) {
 
   const save = useCallback(() => {
     setIsEditing(false);
-    if (value !== item.low_stock_threshold && value >= 0) {
+    if (value !== item.lowStockThreshold && value >= 0) {
       thresholdMut.mutate({ stockId: item.id, threshold: value });
     } else {
-      setValue(item.low_stock_threshold); // revert
+      setValue(item.lowStockThreshold); // revert
     }
-  }, [value, item.id, item.low_stock_threshold, thresholdMut]);
+  }, [value, item.id, item.lowStockThreshold, thresholdMut]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
       if (e.key === 'Enter') save();
       if (e.key === 'Escape') {
-        setValue(item.low_stock_threshold);
+        setValue(item.lowStockThreshold);
         setIsEditing(false);
       }
     },
-    [save, item.low_stock_threshold],
+    [save, item.lowStockThreshold],
   );
 
   if (isEditing) {
@@ -114,8 +114,8 @@ const StockRow = memo(function StockRow({
 }) {
   const { available, status } = computeStockState(
     item.stock,
-    item.reserved_stock,
-    item.low_stock_threshold,
+    item.reservedStock,
+    item.lowStockThreshold,
   );
   const statusCfg = STOCK_STATUS_CONFIG[status];
   const { display: productName, isTruncated } = truncateProductName(
@@ -127,7 +127,7 @@ const StockRow = memo(function StockRow({
   const availableColor =
     available === 0
       ? 'text-red-600'
-      : available <= item.low_stock_threshold
+      : available <= item.lowStockThreshold
         ? 'text-amber-600'
         : 'text-emerald-600';
 
@@ -166,7 +166,7 @@ const StockRow = memo(function StockRow({
       {/* Variant */}
       <td className="px-4 py-3">
         <span className="text-sm text-gray-600">
-          {item.variant.unit_display}
+          {item.variant.unitDisplay}
           {item.variant.name ? ` ${item.variant.name}` : ''}
         </span>
       </td>
@@ -184,7 +184,7 @@ const StockRow = memo(function StockRow({
           className="text-sm text-gray-400 tabular-nums"
           title={`Held for pending orders`}
         >
-          {formatStockDisplay(item.reserved_stock)}
+          {formatStockDisplay(item.reservedStock)}
         </span>
       </td>
 
@@ -193,9 +193,9 @@ const StockRow = memo(function StockRow({
         <span className={`text-sm font-bold tabular-nums ${availableColor}`}>
           {formatStockDisplay(available)}
         </span>
-        {available === 0 && item.reserved_stock > 0 && (
+        {available === 0 && item.reservedStock > 0 && (
           <p className="text-[10px] text-red-400 mt-0.5">
-            ({formatStockDisplay(item.reserved_stock)} reserved)
+            ({formatStockDisplay(item.reservedStock)} reserved)
           </p>
         )}
       </td>

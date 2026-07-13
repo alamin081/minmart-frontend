@@ -45,7 +45,7 @@ export interface VariantFormValues {
   cost_price?: string | number;
   barcode?: string;
   weight?: string | number;
-  is_default?: boolean;
+
   // ─── Unit System (New) ─────────────────
   quantity?: string | number;
   unit?: UnitType | '';
@@ -172,7 +172,7 @@ export function buildProductPayload(formValues: ProductFormValues): CreateProduc
         cost_price: v.cost_price ? Number(v.cost_price) : undefined,
         barcode: v.barcode?.trim() || undefined,
         weight: v.weight ? Number(v.weight) : undefined,
-        is_default: v.is_default || undefined,
+
       };
 
       // ─── Unit system fields ─────────────────────────────

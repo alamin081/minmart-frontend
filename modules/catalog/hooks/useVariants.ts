@@ -80,22 +80,7 @@ export function useDeleteVariant() {
   });
 }
 
-export function useSetDefaultVariant() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ productId, variantId }: { productId: number; variantId: number }) =>
-      variantApi.setDefault(productId, variantId),
-    onSuccess: (_, vars) => {
-      qc.invalidateQueries({ queryKey: [...VARIANTS_KEY, vars.productId] });
-      qc.invalidateQueries({ queryKey: PRODUCTS_KEY });
-      toast.success('Default variant updated');
-    },
-    onError: (err: any) => {
-      const message = getApiErrorMessage(err);
-      toast.error(message || 'Failed to set default variant');
-    },
-  });
-}
+
 
 export function useCheckSku(sku: string) {
   return useQuery({

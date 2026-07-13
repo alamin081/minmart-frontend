@@ -14,6 +14,15 @@ import { useRef } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useCategoryTree } from '@/hooks/useCategoryTree';
 import type { Category } from '@/types/product.types';
+import * as LucideIcons from 'lucide-react';
+
+function DynamicIcon({ name, className, size = 13 }: { name: string; className?: string; size?: number }) {
+  const pascalName = name
+    .replace(/(^\w|-\w)/g, (match) => match.replace('-', '').toUpperCase());
+  const IconComponent = (LucideIcons as any)[pascalName] || (LucideIcons as any)[name];
+  if (!IconComponent) return null;
+  return <IconComponent className={className} size={size} />;
+}
 
 export function CategoryBar() {
   const router = useRouter();
@@ -66,12 +75,14 @@ export function CategoryBar() {
           rootCategories.map((cat) => {
             const isActive = currentSlug === cat.slug;
             const isEmpty = cat.productCount === 0;
+            const iconImg = cat.images?.find((img) => img.imageType === 'icon')?.imageUrl;
+
             return (
               <button
                 key={cat.id}
                 onClick={() => !isEmpty && handleCategoryClick(cat)}
                 disabled={isEmpty}
-                className={`flex-shrink-0 px-3 md:px-4 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap ${
+                className={`flex items-center gap-1.5 flex-shrink-0 px-3 md:px-4 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap ${
                   isEmpty
                     ? 'text-gray-300 bg-gray-50 opacity-50 cursor-not-allowed pointer-events-none'
                     : isActive
@@ -80,7 +91,12 @@ export function CategoryBar() {
                 }`}
                 title={isEmpty ? 'No products available' : undefined}
               >
-                {cat.name}
+                {iconImg ? (
+                  <img src={iconImg} alt="" className="w-3.5 h-3.5 object-contain shrink-0" />
+                ) : cat.icon ? (
+                  <DynamicIcon name={cat.icon} className="shrink-0" size={13} />
+                ) : null}
+                <span>{cat.name}</span>
               </button>
             );
           })

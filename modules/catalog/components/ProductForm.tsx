@@ -52,7 +52,7 @@ const EMPTY_VARIANT: VariantFormValues = {
   cost_price: '',
   barcode: '',
   weight: '',
-  is_default: false,
+
   quantity: '',
   unit: '',
   compare_at_price: '',
@@ -120,7 +120,7 @@ export function ProductForm({ product, onSubmit, loading }: ProductFormProps) {
               cost_price: v.cost_price ? String(v.cost_price) : '',
               barcode: v.barcode || '',
               weight: v.weight ? String(v.weight) : '',
-              is_default: v.is_default || false,
+
               quantity: v.quantity != null ? String(v.quantity) : '',
               unit: (v.unit || '') as UnitType | '',
               compare_at_price: v.compare_at_price != null ? String(Number(v.compare_at_price)) : '',
@@ -178,7 +178,7 @@ export function ProductForm({ product, onSubmit, loading }: ProductFormProps) {
       cost_price: '',
       barcode: '',
       weight: '',
-      is_default: idx === 0, // First variant is default
+
       quantity: String(tv.quantity),
       unit: tv.unit,
       compare_at_price: '',
@@ -763,18 +763,6 @@ export function ProductForm({ product, onSubmit, loading }: ProductFormProps) {
                         className={`${inputOk} !py-2.5 text-xs`}
                       />
                     </div>
-                    <div className="pt-5">
-                      <button
-                        type="button"
-                        onClick={() => updateVariant(idx, 'is_default', !variant.is_default)}
-                        className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all ${
-                          variant.is_default
-                            ? 'bg-violet-50 text-violet-700 border border-violet-200'
-                            : 'bg-gray-50 text-gray-400 border border-gray-100 hover:border-gray-200'
-                        }`}
-                      >
-                        <span>{variant.is_default ? '✅' : '⬜'}</span> Default
-                      </button>
                     </div>
                   </div>
                 </div>

@@ -32,13 +32,13 @@ export function VariantModal({ variant, onSubmit, onClose, loading }: VariantMod
     compare_at_price: string;
     cost_price: string;
     weight: string;
-    is_default: boolean;
+
     is_active: boolean;
   }>({
     name: '', quantity: '1', unit: UnitType.KG,
     sku: '', barcode: '',
     price: '', compare_at_price: '', cost_price: '',
-    weight: '', is_default: false, is_active: true,
+    weight: '', is_active: true,
   });
 
   useEffect(() => {
@@ -53,7 +53,7 @@ export function VariantModal({ variant, onSubmit, onClose, loading }: VariantMod
         compare_at_price: variant.compare_at_price != null ? String(Number(variant.compare_at_price)) : '',
         cost_price: variant.cost_price != null ? String(Number(variant.cost_price)) : '',
         weight: variant.weight != null ? String(Number(variant.weight)) : '',
-        is_default: variant.is_default || false,
+
         is_active: variant.is_active !== false,
       });
     }
@@ -101,7 +101,7 @@ export function VariantModal({ variant, onSubmit, onClose, loading }: VariantMod
     if (form.cost_price) payload.cost_price = Number(form.cost_price);
     if (form.weight) payload.weight = Number(form.weight);
     if (form.barcode?.trim()) payload.barcode = form.barcode.trim();
-    if (form.is_default) payload.is_default = true;
+
     payload.is_active = form.is_active;
 
     onSubmit(payload);
@@ -326,19 +326,8 @@ export function VariantModal({ variant, onSubmit, onClose, loading }: VariantMod
             </div>
           </div>
 
-          {/* ─── Status & Default Toggles ─── */}
+          {/* ─── Status Toggle ─── */}
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => update('is_default', !form.is_default)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-                form.is_default
-                  ? 'bg-violet-50 text-violet-700 border-2 border-violet-200'
-                  : 'bg-gray-50 text-gray-500 border-2 border-gray-100'
-              }`}
-            >
-              <span>{form.is_default ? '✅' : '⬜'}</span> Default Variant
-            </button>
             <button
               type="button"
               onClick={() => update('is_active', !form.is_active)}

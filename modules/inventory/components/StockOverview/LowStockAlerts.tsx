@@ -73,8 +73,8 @@ export function LowStockAlerts({ onRestock, onShowAllLowStock }: LowStockAlertsP
                 {items.map((item) => {
                   const { available, status } = computeStockState(
                     item.stock,
-                    item.reserved_stock,
-                    item.low_stock_threshold,
+                    item.reservedStock,
+                    item.lowStockThreshold,
                   );
                   const statusCfg = STOCK_STATUS_CONFIG[status];
 
@@ -102,7 +102,7 @@ export function LowStockAlerts({ onRestock, onShowAllLowStock }: LowStockAlertsP
                           {item.variant?.product?.name || 'Unknown Product'}
                         </p>
                         <p className="text-xs text-gray-400">
-                          {item.variant.unit_display} · SKU: {item.variant.sku}
+                          {item.variant.unitDisplay} · SKU: {item.variant.sku}
                         </p>
                       </div>
 
@@ -112,7 +112,7 @@ export function LowStockAlerts({ onRestock, onShowAllLowStock }: LowStockAlertsP
                           {formatStockDisplay(available)}
                         </p>
                         <p className="text-[10px] text-gray-400">
-                          / {formatStockDisplay(item.low_stock_threshold)} threshold
+                          / {formatStockDisplay(item.lowStockThreshold)} threshold
                         </p>
                       </div>
 
