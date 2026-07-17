@@ -21,6 +21,7 @@ import { generateSlug } from '@/lib/validations/product.schema';
 import { tagApi } from '@/lib/api/tag.api';
 import { productImageApi } from '@/modules/catalog/api/productImage.api';
 import { getApiValidationErrors } from '@/lib/utils/error';
+import toast from 'react-hot-toast';
 
 // ── Types ──────────────────────────────────────────────
 
@@ -341,6 +342,9 @@ export function ProductWizard({ product }: ProductWizardProps) {
 
     const payload = buildPayload();
 
+    // Track sub-operation failures
+    const imageErrors: string[] = [];
+
     try {
       let productId: number;
 
@@ -349,10 +353,14 @@ export function ProductWizard({ product }: ProductWizardProps) {
         await updateMut.mutateAsync({ id: product.id, data: payload });
 
         // Update tags
-        await tagApi.replaceTags(productId, basicInfo.tags);
+        try {
+          await tagApi.replaceTags(productId, basicInfo.tags);
+        } catch (e) {
+          console.error('Failed to update tags', e);
+        }
 
         // Update images
-        // 1. Identify deleted images
+        // 1. Delete removed images
         const currentImageIds = new Set(images.map(img => img.id).filter(id => id && !id.startsWith('temp-')));
         const deletedImages = product.images?.filter(img => !currentImageIds.has(String(img.id))) || [];
         for (const img of deletedImages) {
@@ -360,6 +368,7 @@ export function ProductWizard({ product }: ProductWizardProps) {
             await productImageApi.delete(img.id);
           } catch (e) {
             console.error('Failed to delete image', img.id, e);
+            imageErrors.push(`Failed to delete image #${img.id}`);
           }
         }
 
@@ -375,6 +384,7 @@ export function ProductWizard({ product }: ProductWizardProps) {
               }
             } catch (e) {
               console.error('Failed to upload image', e);
+              imageErrors.push(`Failed to upload "${img.file.name}"`);
             }
           }
         }
@@ -390,8 +400,21 @@ export function ProductWizard({ product }: ProductWizardProps) {
             }
           } catch (e) {
             console.error('Failed to set primary image', e);
+            imageErrors.push('Failed to set primary image');
           }
         }
+
+        // ── Show accurate toast based on sub-operation results ──
+        if (imageErrors.length > 0) {
+          toast.error(
+            `Product saved but ${imageErrors.length} image operation(s) failed. Please retry.`,
+            { duration: 6000 },
+          );
+          // Stay on edit page so user can retry image operations
+          return;
+        }
+
+        toast.success('Product updated successfully');
 
       } else {
         const created = await createMut.mutateAsync(payload);
@@ -422,6 +445,7 @@ export function ProductWizard({ product }: ProductWizardProps) {
                 }
               } catch (e) {
                 console.error('Failed to upload image', e);
+                imageErrors.push(`Failed to upload "${img.file.name}"`);
               }
             }
           }
@@ -431,8 +455,19 @@ export function ProductWizard({ product }: ProductWizardProps) {
               await productImageApi.setPrimary(primaryUploadedId);
             } catch (e) {
               console.error('Failed to set primary image', e);
+              imageErrors.push('Failed to set primary image');
             }
           }
+        }
+
+        // Show toast for create mode
+        if (imageErrors.length > 0) {
+          toast.error(
+            `Product created but ${imageErrors.length} image(s) failed to upload.`,
+            { duration: 6000 },
+          );
+        } else {
+          toast.success('Product created successfully');
         }
       }
 

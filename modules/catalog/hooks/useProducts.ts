@@ -76,7 +76,8 @@ export function useUpdateProduct() {
       productApi.update(id, data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: PRODUCTS_KEY });
-      toast.success('Product updated successfully');
+      // Toast is handled by the caller (ProductWizard.handleSubmit)
+      // to avoid false-positive when sub-operations (images, tags) fail
     },
     onError: (err: any) => {
       const message = getProductErrorMessage(err, 'Failed to update product');
