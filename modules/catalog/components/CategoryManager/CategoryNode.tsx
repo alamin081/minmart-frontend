@@ -6,6 +6,7 @@
 
 import { memo, useCallback } from 'react';
 import { ChevronRight, Edit, Trash2, Plus, Folder, Star, Home, EyeOff } from 'lucide-react';
+import { DynamicLucideIcon } from './DynamicLucideIcon';
 import { INDENT_PER_LEVEL, LEVEL_COLORS, MAX_CATEGORY_DEPTH } from '../../constants/category.constants';
 import { highlightText } from '../../utils/category.utils';
 import type { CategoryTreeNode } from '../../types/category.types';
@@ -99,6 +100,8 @@ function CategoryNodeInner({
       <div className="w-5 h-5 flex items-center justify-center shrink-0 text-gray-400">
         {category.icon && category.icon.startsWith('http') ? (
           <img src={category.icon} alt="" className="w-5 h-5 rounded object-cover" />
+        ) : category.icon ? (
+          <DynamicLucideIcon name={category.icon} size={16} />
         ) : (
           <Folder size={16} />
         )}

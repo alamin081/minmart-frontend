@@ -1,14 +1,17 @@
+/**
+ * CategoryIconsRow — Zepto-inspired category navigation strip.
+ * Clean, minimal, fast grocery-app design with MinMart identity.
+ */
 'use client';
 
-import { useMemo } from 'react';
+import { memo, useMemo, useRef, useCallback, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCategoryTree } from '@/hooks/useCategoryTree';
+import { ChevronRight } from 'lucide-react';
 import type { Category } from '@/types/product.types';
 
-/**
- * Recursively flatten a category tree into a single flat array.
- * Each node retains its original level, parent_id, and path.
- */
+/* ─── Helpers ──────────────────────────────────────────────── */
+
 function flattenCategories(nodes: Category[]): Category[] {
   const result: Category[] = [];
   const walk = (list: Category[]) => {
@@ -21,101 +24,211 @@ function flattenCategories(nodes: Category[]): Category[] {
   return result;
 }
 
-/** Build a lookup map: categoryId → categoryName (for showing parent names) */
-function buildNameMap(allCategories: Category[]): Map<number, string> {
-  const map = new Map<number, string>();
-  for (const cat of allCategories) {
-    map.set(cat.id, cat.name);
+function getCategoryImage(cat: Category): string | null {
+  if (cat.images && Array.isArray(cat.images)) {
+    const thumb = cat.images.find(
+      (img: any) => img.imageType === 'thumbnail' && img.imageUrl,
+    );
+    if (thumb) return thumb.imageUrl;
+    const icon = cat.images.find(
+      (img: any) => img.imageType === 'icon' && img.imageUrl,
+    );
+    if (icon) return icon.imageUrl;
   }
-  return map;
+  if (cat.image_url) return cat.image_url;
+  return null;
 }
+
+/* ─── Skeleton ─────────────────────────────────────────────── */
+
+function CategorySkeleton() {
+  return (
+    <div className="flex gap-3 overflow-hidden py-3 px-4 sm:px-5">
+      {Array.from({ length: 12 }).map((_, i) => (
+        <div key={i} className="flex-shrink-0 w-[100px] sm:w-[120px] lg:w-[130px] animate-pulse">
+          <div className="rounded-xl overflow-hidden" style={{ backgroundColor: '#f2f2f2' }}>
+            <div className="h-[88px] sm:h-[100px] lg:h-[108px]" />
+          </div>
+          <div className="mt-2 space-y-1 px-1">
+            <div className="h-3 rounded-full w-4/5 mx-auto" style={{ backgroundColor: '#e5e5e5' }} />
+            <div className="h-3 rounded-full w-3/5 mx-auto" style={{ backgroundColor: '#e5e5e5' }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ─── Category Card ────────────────────────────────────────── */
+
+const CategoryCard = memo(function CategoryCard({
+  cat,
+  onClick,
+}: {
+  cat: Category;
+  onClick: () => void;
+}) {
+  const imageUrl = getCategoryImage(cat);
+  const firstLetter = cat.name.trim().charAt(0).toUpperCase();
+
+  return (
+    <button
+      onClick={onClick}
+      aria-label={`Browse ${cat.name}`}
+      className="
+        flex-shrink-0
+        w-[100px] sm:w-[120px] lg:w-[130px]
+        group cursor-pointer
+        focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-1
+        rounded-xl
+      "
+    >
+      {/* Image Container */}
+      <div
+        className="
+          rounded-xl overflow-hidden
+          flex items-center justify-center
+          h-[88px] sm:h-[100px] lg:h-[108px]
+          p-2.5
+          transition-transform duration-200
+          group-hover:scale-[1.03]
+        "
+        style={{ backgroundColor: '#f2f2f2' }}
+      >
+        {imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={imageUrl}
+            alt={cat.name}
+            loading="lazy"
+            draggable={false}
+            className="w-full h-full object-contain object-center rounded-lg"
+          />
+        ) : (
+          <div className="
+            w-12 h-12 sm:w-14 sm:h-14
+            rounded-xl
+            bg-gradient-to-br from-violet-500 to-fuchsia-400
+            flex items-center justify-center
+            text-white text-lg sm:text-xl font-bold
+          ">
+            {firstLetter}
+          </div>
+        )}
+      </div>
+
+      {/* Title */}
+      <p className="
+        mt-1.5
+        text-[12px] sm:text-[13px]
+        font-medium text-gray-800
+        text-center leading-snug
+        line-clamp-2
+        px-0.5
+        group-hover:text-violet-700
+        transition-colors duration-150
+      ">
+        {cat.name}
+      </p>
+    </button>
+  );
+});
+
+/* ─── Main Component ───────────────────────────────────────── */
 
 export function CategoryIconsRow() {
   const router = useRouter();
+  const scrollRef = useRef<HTMLDivElement>(null);
   const { data: categories = [], isLoading } = useCategoryTree();
 
-  // Flatten ALL levels, build parent lookup, filter for homepage-visible categories
-  const { homeCategories, parentNameMap } = useMemo(() => {
-    const allCategories = flattenCategories(categories as Category[]);
-    const nameMap = buildNameMap(allCategories);
-    const filtered = allCategories
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const homeCategories = useMemo(() => {
+    const all = flattenCategories(categories as Category[]);
+    return all
       .filter((cat) => {
         const hasProducts = (cat.productCount ?? 0) > 0;
         return cat.is_active !== false && hasProducts && cat.show_in_homepage === true;
       })
       .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
-    return { homeCategories: filtered, parentNameMap: nameMap };
   }, [categories]);
 
-  if (isLoading) {
-    return (
-      <div className="flex gap-4 overflow-x-auto py-4 scrollbar-hide">
-        {Array.from({ length: 8 }).map((_, idx) => (
-          <div key={idx} className="flex flex-col items-center gap-2 flex-shrink-0 animate-pulse">
-            <div className="w-16 h-16 rounded-full bg-gray-100" />
-            <div className="w-12 h-3 bg-gray-100 rounded" />
-          </div>
-        ))}
-      </div>
-    );
-  }
+  /* ── Scroll tracking ────────────────────────────────────── */
 
+  const updateScrollState = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    updateScrollState();
+    el.addEventListener('scroll', updateScrollState, { passive: true });
+    const ro = new ResizeObserver(updateScrollState);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener('scroll', updateScrollState);
+      ro.disconnect();
+    };
+  }, [homeCategories, updateScrollState]);
+
+  const scrollRight = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollBy({ left: el.clientWidth * 0.65, behavior: 'smooth' });
+  }, []);
+
+  const handleClick = useCallback(
+    (cat: Category) => {
+      const isSub = (cat.level ?? 1) > 1;
+      const rootSlug = cat.path ? cat.path.split('/')[0] : cat.slug;
+      router.push(isSub ? `/categories/${rootSlug}?sub=${cat.id}` : `/categories/${cat.slug}`);
+    },
+    [router],
+  );
+
+  /* ── Render ─────────────────────────────────────────────── */
+
+  if (isLoading) return <CategorySkeleton />;
   if (homeCategories.length === 0) return null;
 
   return (
-    <section className="py-4">
-      <h2 className="text-base font-bold text-gray-900 mb-3 px-1">Shop by Category</h2>
-      <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide snap-x">
-        {homeCategories.map((cat) => {
-          const firstLetter = cat.name.trim().charAt(0).toUpperCase();
-          const isSubcategory = (cat.level ?? 1) > 1;
-          const parentName = isSubcategory && cat.parent_id
-            ? parentNameMap.get(cat.parent_id)
-            : null;
-
-          const rootSlug = cat.path ? cat.path.split('/')[0] : cat.slug;
-          const isSub = (cat.level ?? 1) > 1;
-          const targetUrl = isSub ? `/categories/${rootSlug}?sub=${cat.id}` : `/categories/${cat.slug}`;
-
-          return (
-            <button
-              key={cat.id}
-              onClick={() => router.push(targetUrl)}
-              className="flex flex-col items-center gap-1.5 flex-shrink-0 text-center snap-start group cursor-pointer focus:outline-none"
-            >
-              {/* Icon Container */}
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center border border-gray-100 bg-gray-50 shadow-sm transition-all duration-300 group-hover:scale-105 group-hover:shadow-md group-hover:border-pink-200 overflow-hidden relative">
-                {cat.image_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={cat.image_url}
-                    alt={cat.name}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-pink-500 to-rose-400 flex items-center justify-center text-white text-xl sm:text-2xl font-black">
-                    {firstLetter}
-                  </div>
-                )}
-                {/* Product Count Badge */}
-                <span className="absolute -bottom-1 right-1 bg-gray-900 text-[9px] text-white font-extrabold px-1.5 py-0.5 rounded-full border border-white">
-                  {cat.productCount}
-                </span>
-              </div>
-              {/* Category Name */}
-              <span className="text-xs font-bold text-gray-700 group-hover:text-pink-600 transition-colors w-16 sm:w-20 truncate">
-                {cat.name}
-              </span>
-              {/* Parent Name — shows hierarchy context for subcategories */}
-              {parentName && (
-                <span className="text-[10px] text-gray-400 -mt-1 w-16 sm:w-20 truncate">
-                  {parentName}
-                </span>
-              )}
-            </button>
-          );
-        })}
+    <section className="relative py-3" aria-label="Shop by category">
+      {/* Scrollable Row */}
+      <div
+        ref={scrollRef}
+        role="list"
+        className="flex gap-3 overflow-x-auto px-4 sm:px-5 hide-scrollbar scroll-smooth"
+      >
+        {homeCategories.map((cat) => (
+          <div key={cat.id} role="listitem">
+            <CategoryCard cat={cat} onClick={() => handleClick(cat)} />
+          </div>
+        ))}
       </div>
+
+      {/* Right scroll arrow — Zepto style */}
+      {canScrollRight && (
+        <button
+          onClick={scrollRight}
+          aria-label="Scroll right"
+          className="
+            absolute right-1 top-1/2 -translate-y-1/2 z-10
+            w-9 h-9
+            flex items-center justify-center
+            bg-white rounded-full
+            shadow-[0_2px_8px_rgba(0,0,0,0.15)]
+            text-gray-700 hover:text-gray-900
+            transition-all duration-150
+            hover:shadow-[0_4px_12px_rgba(0,0,0,0.2)]
+            active:scale-90
+          "
+        >
+          <ChevronRight size={20} strokeWidth={2.5} />
+        </button>
+      )}
     </section>
   );
 }

@@ -10,6 +10,7 @@
 
 import { memo, useCallback, useRef, useEffect } from 'react';
 import { ChevronRight, Folder } from 'lucide-react';
+import { DynamicLucideIcon } from './DynamicLucideIcon';
 import { CategoryTreeConnector } from './CategoryTreeConnector';
 import { CategoryNodeBadges } from './CategoryNodeBadges';
 import { CategoryNodeActions } from './CategoryNodeActions';
@@ -224,6 +225,12 @@ function CategoryTreeNodeInner({
               alt=""
               className="w-5 h-5 rounded object-cover"
               loading="lazy"
+            />
+          ) : category.icon ? (
+            <DynamicLucideIcon
+              name={category.icon}
+              size={16}
+              style={category.theme_color ? { color: category.theme_color } : undefined}
             />
           ) : (
             <Folder

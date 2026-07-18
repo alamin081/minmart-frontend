@@ -7,6 +7,7 @@
 
 import { useMemo, useRef, useState, useEffect } from 'react';
 import { Upload, X, Folder, Loader2 } from 'lucide-react';
+import { DynamicLucideIcon } from '../DynamicLucideIcon';
 import type { UseFormRegister, UseFormSetValue, UseFormWatch } from 'react-hook-form';
 import type { CategoryFormValues, CategoryTreeNode } from '../../../types/category.types';
 import { COLOR_PRESETS } from '../../../constants/category.constants';
@@ -302,14 +303,14 @@ export function DisplayTab({
             <div className="flex items-center gap-4">
               <span className="text-xs text-gray-400">Preview:</span>
               <div className="flex items-center gap-3">
-                <div className="w-5 h-5 flex items-center justify-center text-gray-500">
-                  <Folder size={20} />
+                <div className="w-6 h-6 flex items-center justify-center text-violet-600">
+                  <DynamicLucideIcon name={icon} size={20} />
                 </div>
                 <code className="text-xs bg-gray-100 px-2 py-1 rounded">{icon}</code>
               </div>
               <button
                 type="button"
-                onClick={() => setValue('icon', '')}
+                onClick={() => setValue('icon', '', { shouldDirty: true, shouldTouch: true })}
                 className="text-xs text-red-500 hover:text-red-700"
               >
                 Clear

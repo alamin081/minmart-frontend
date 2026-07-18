@@ -252,7 +252,28 @@ export function CategoryFormModal({ mode, tree, onClose, onSuccess }: CategoryFo
       const createDto = formValuesToCreateDto(values);
       const updateDto = formValuesToUpdateDto(values);
 
+      // Fields that can be explicitly cleared (set to null) in the database.
+      // When user clears these, we must send null — not omit the key.
+      const NULLABLE_FIELDS = new Set([
+        'icon', 'image_url', 'banner_image', 'theme_color',
+        'seo_title', 'seo_description', 'seo_keywords', 'description',
+      ]);
+
       const cleanPayload = (dto: any) => {
+        // Build a map of original DB values for comparison during edits
+        const originalValues: Record<string, any> = editingNode
+          ? {
+              icon: editingNode.icon,
+              image_url: editingNode.image_url,
+              banner_image: editingNode.banner_image,
+              theme_color: editingNode.theme_color,
+              seo_title: editingNode.seo_title,
+              seo_description: editingNode.seo_description,
+              seo_keywords: editingNode.seo_keywords,
+              description: editingNode.description,
+            }
+          : {};
+
         return Object.entries(dto).reduce((acc, [key, val]) => {
           if (key === 'name') {
             acc[key] = val;
@@ -275,12 +296,29 @@ export function CategoryFormModal({ mode, tree, onClose, onSuccess }: CategoryFo
             return acc;
           }
 
+          // Handle nullable fields: if user cleared a previously-set value, send null
+          if (NULLABLE_FIELDS.has(key)) {
+            const isEmpty = val === undefined || val === null || val === '';
+            if (isEmpty && isEdit) {
+              // Only send null if the field previously had a value (to clear it)
+              const originalVal = originalValues[key];
+              if (originalVal !== null && originalVal !== undefined && originalVal !== '') {
+                acc[key] = null;
+              }
+              // If it was already null/empty, omit — no change needed
+            } else if (!isEmpty) {
+              acc[key] = val;
+            }
+            return acc;
+          }
+
           if (val !== undefined && val !== null && val !== '') {
             acc[key] = val;
           }
           return acc;
         }, {} as any);
       };
+
 
       if (isEdit && editingId) {
         updateMut.mutate(
