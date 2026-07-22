@@ -7,7 +7,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import {
   Plus, Search, Edit, Trash2, Eye, LayoutGrid,
-  RefreshCw, Zap, Hand, Loader2, X, Save, ChevronDown, Home,
+  RefreshCw, Zap, Hand, Loader2, X, Save, ChevronDown, Home, Upload,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
@@ -21,7 +21,19 @@ import {
   useRefreshCollection,
 } from '@/hooks/use-collections';
 import { useCategories } from '@/modules/catalog/hooks';
+import { collectionApi } from '@/lib/api/collection.api';
 import type { CreateCollectionRequest, CollectionRules, Collection } from '@/lib/api/collection.api';
+import { useQueryClient } from '@tanstack/react-query';
+
+const getImageUrl = (url: string | null | undefined) => {
+  if (!url) return '';
+  if (url.startsWith('http') || url.startsWith('blob:')) return url;
+  // Build full URL for relative paths stored in DB
+  const base = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1';
+  if (url.startsWith('/api/v1')) return `http://localhost:3000${url}`;
+  if (url.startsWith('/collections')) return `${base}${url}/raw?v=${Date.now()}`;
+  return `${base}${url}`;
+};
 
 type ModalMode = 'create' | 'edit' | null;
 
@@ -32,6 +44,7 @@ export default function AdminCollectionsPage() {
   const updateMutation = useUpdateCollection();
   const deleteMutation = useDeleteCollection();
   const refreshMutation = useRefreshCollection();
+  const queryClient = useQueryClient();
 
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'' | 'manual' | 'auto'>('');
@@ -40,6 +53,11 @@ export default function AdminCollectionsPage() {
   const [modal, setModal] = useState<ModalMode>(null);
   const [editCollection, setEditCollection] = useState<Collection | null>(null);
   const [expandedId, setExpandedId] = useState<number | null>(null);
+
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
 
   // Form state
   const [form, setForm] = useState<CreateCollectionRequest>({
@@ -68,6 +86,8 @@ export default function AdminCollectionsPage() {
       rules: undefined, image_url: '', is_active: true, is_featured: false, display_order: 0,
     });
     setEditCollection(null);
+    setImageFile(null);
+    setImagePreview(null);
     setModal('create');
   };
 
@@ -84,17 +104,42 @@ export default function AdminCollectionsPage() {
       display_order: col.display_order,
     });
     setEditCollection(col);
+    setImageFile(null);
+    setImagePreview(col.image_url || null);
     setModal('edit');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      let savedCollection: Collection | undefined;
       if (modal === 'create') {
-        await createMutation.mutateAsync(form);
+        savedCollection = await createMutation.mutateAsync(form);
       } else if (modal === 'edit' && editCollection) {
-        await updateMutation.mutateAsync({ id: editCollection.id, data: form });
+        savedCollection = await updateMutation.mutateAsync({ id: editCollection.id, data: form });
       }
+
+      if (imageFile && savedCollection) {
+        setUploadingImage(true);
+        try {
+          await collectionApi.uploadImage(savedCollection.id, imageFile);
+          toast.success('Image uploaded successfully');
+        } catch (err: any) {
+          toast.error(err.response?.data?.message || 'Failed to upload image');
+        } finally {
+          setUploadingImage(false);
+        }
+      } else if (modal === 'edit' && editCollection?.image_url && !imagePreview && savedCollection) {
+        try {
+          await collectionApi.removeImage(savedCollection.id);
+          toast.success('Image removed successfully');
+        } catch (err: any) {
+          toast.error('Failed to remove image');
+        }
+      }
+
+      // Invalidate cache to refresh list without hard page reload
+      queryClient.invalidateQueries({ queryKey: ['collections'] });
       setModal(null);
     } catch (err: any) {
       // toast already handled by mutation hooks
@@ -132,7 +177,7 @@ export default function AdminCollectionsPage() {
     }
   };
 
-  const isMutating = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
+  const isMutating = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending || uploadingImage;
 
   const inputClass =
     'w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100 transition-all';
@@ -234,12 +279,12 @@ export default function AdminCollectionsPage() {
                   >
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-100 to-purple-100 overflow-hidden flex-shrink-0 border border-violet-200">
+                        <div className="w-10 h-10 rounded-xl bg-gray-100 overflow-hidden flex-shrink-0 border border-gray-200">
                           {col.image_url ? (
-                            <img src={col.image_url} alt={col.name} className="w-full h-full object-cover" />
+                            <img src={getImageUrl(col.image_url)} alt={col.name} className="w-full h-full object-cover" />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center">
-                              <LayoutGrid className="text-violet-300" size={16} />
+                              <LayoutGrid className="text-gray-300" size={16} />
                             </div>
                           )}
                         </div>
@@ -415,7 +460,8 @@ export default function AdminCollectionsPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     type="button"
-                    onClick={() => setForm((f) => ({ ...f, type: 'manual', rules: undefined }))}
+                    onClick={() => setForm((f) => ({ ...f, type: 'manual' }))}
+                    disabled={isMutating}
                     className={`flex items-center gap-2 p-3 rounded-xl border-2 transition-all ${
                       form.type === 'manual'
                         ? 'border-amber-400 bg-amber-50'
@@ -429,7 +475,8 @@ export default function AdminCollectionsPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setForm((f) => ({ ...f, type: 'auto' }))}
+                    onClick={() => setForm((f) => ({ ...f, type: 'auto', rules: f.rules || { filters: { tags: [], tagMatch: 'any', categories: [], inStock: false }, sort: { field: 'createdAt', order: 'DESC' }, limit: 50 } }))}
+                    disabled={isMutating}
                     className={`flex items-center gap-2 p-3 rounded-xl border-2 transition-all ${
                       form.type === 'auto'
                         ? 'border-blue-400 bg-blue-50'
@@ -455,15 +502,87 @@ export default function AdminCollectionsPage() {
                 </div>
               )}
 
-              {/* Image URL */}
+              {/* Image Upload */}
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5">Banner Image URL</label>
-                <input
-                  value={form.image_url}
-                  onChange={(e) => setForm((f) => ({ ...f, image_url: e.target.value }))}
-                  placeholder="https://..."
-                  className={inputClass}
-                />
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">Banner Image</label>
+                {imagePreview ? (
+                  <div className="relative w-full h-40 rounded-xl border border-gray-200 overflow-hidden group bg-gray-50">
+                    <img 
+                      src={getImageUrl(imagePreview)} 
+                      alt="Preview" 
+                      className="w-full h-full object-cover" 
+                    />
+                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-sm">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setImageFile(null);
+                          setImagePreview(null);
+                        }}
+                        className="flex items-center gap-2 px-4 py-2 bg-white text-red-600 rounded-lg hover:bg-red-50 transition-colors shadow-lg font-medium text-sm"
+                      >
+                        <Trash2 size={16} />
+                        Remove Image
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div 
+                    className={`relative w-full border-2 border-dashed rounded-xl p-8 flex flex-col items-center justify-center transition-colors ${
+                      isDragging ? 'border-violet-500 bg-violet-50' : 'border-violet-200 bg-white hover:bg-violet-50/50'
+                    }`}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDragging(true);
+                    }}
+                    onDragLeave={() => setIsDragging(false)}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setIsDragging(false);
+                      const file = e.dataTransfer?.files?.[0];
+                      if (file) {
+                        if (file.size > 5 * 1024 * 1024) {
+                          toast.error('File size exceeds 5MB limit');
+                          return;
+                        }
+                        if (!file.type.startsWith('image/')) {
+                          toast.error('Only image files are allowed');
+                          return;
+                        }
+                        setImageFile(file);
+                        setImagePreview(URL.createObjectURL(file));
+                      }
+                    }}
+                  >
+                    <input
+                      type="file"
+                      accept="image/jpeg, image/png, image/webp"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          if (file.size > 5 * 1024 * 1024) {
+                            toast.error('File size exceeds 5MB limit');
+                            e.target.value = ''; // Reset input
+                            return;
+                          }
+                          if (!file.type.startsWith('image/')) {
+                            toast.error('Only image files are allowed');
+                            e.target.value = ''; // Reset input
+                            return;
+                          }
+                          setImageFile(file);
+                          setImagePreview(URL.createObjectURL(file));
+                        }
+                      }}
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                    />
+                    <Upload className={`mb-3 transition-colors ${isDragging ? 'text-violet-500' : 'text-gray-300'}`} size={32} />
+                    <p className="text-sm text-gray-600 mb-1">
+                      Drag & drop or <span className="text-violet-600 font-medium underline underline-offset-2">browse</span>
+                    </p>
+                    <p className="text-xs text-gray-400">JPEG, PNG or WEBP up to 5MB</p>
+                  </div>
+                )}
               </div>
 
               {/* Display order + toggles */}
@@ -519,8 +638,9 @@ export default function AdminCollectionsPage() {
                   disabled={isMutating || !form.name.trim()}
                   className="flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-violet-600 to-purple-600 text-white rounded-xl text-sm font-bold hover:from-violet-700 hover:to-purple-700 disabled:from-gray-300 disabled:to-gray-300 transition-all shadow-lg shadow-violet-200 disabled:shadow-none"
                 >
-                  {isMutating ? <Loader2 className="animate-spin" size={16} /> : <Save size={16} />}
+                  {isMutating || uploadingImage ? <Loader2 className="animate-spin" size={16} /> : <Save size={16} />}
                   {modal === 'create' ? 'Create' : 'Update'}
+                  {uploadingImage ? ' & Uploading...' : ''}
                 </button>
               </div>
             </form>

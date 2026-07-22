@@ -137,4 +137,22 @@ export const collectionApi = {
     const res = await apiClient.post(`/collections/${id}/refresh`);
     return res.data.data || res.data;
   },
+
+  /** Upload image for collection */
+  async uploadImage(id: number, file: File): Promise<Collection> {
+    const formData = new FormData();
+    formData.append('image', file);
+    const res = await apiClient.post(`/collections/${id}/image`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return res.data.data || res.data;
+  },
+
+  /** Remove image from collection */
+  async removeImage(id: number): Promise<Collection> {
+    const res = await apiClient.delete(`/collections/${id}/image`);
+    return res.data.data || res.data;
+  },
 };

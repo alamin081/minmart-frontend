@@ -182,12 +182,18 @@ export function CollectionProductManager({
         </div>
 
         {/* Search results dropdown */}
-        {(searchResults.length > 0 || searching) && searchQuery.trim() && (
+        {(searchResults.length > 0 || searching || (searchQuery.trim() || selectedCategoryId)) && (
           <div className="mt-1 border border-gray-200 rounded-lg bg-white shadow-lg max-h-60 overflow-y-auto">
             {searching ? (
               <div className="flex items-center justify-center py-4">
                 <Loader2 className="animate-spin text-gray-400" size={16} />
                 <span className="text-xs text-gray-400 ml-2">Searching...</span>
+              </div>
+            ) : searchResults.length === 0 && (searchQuery.trim() || selectedCategoryId) ? (
+              <div className="flex flex-col items-center justify-center py-6">
+                <Package className="text-gray-300 mb-2" size={24} />
+                <p className="text-sm font-semibold text-gray-500">No results found</p>
+                <p className="text-xs text-gray-400 mt-1">Try adjusting your search or category filter.</p>
               </div>
             ) : (
               searchResults.map((product) => (
@@ -199,7 +205,7 @@ export function CollectionProductManager({
                     <div className="w-8 h-8 rounded-lg bg-gray-100 overflow-hidden flex-shrink-0">
                       {product.images?.[0] ? (
                         <img
-                          src={`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/product-images/file/${product.images[0].id}`}
+                          src={product.images[0].image_url ? product.images[0].image_url : `${process.env.NEXT_PUBLIC_API_URL || '/api/v1'}/product-images/file/${product.images[0].id}`}
                           alt={product.name}
                           className="w-full h-full object-cover"
                         />
@@ -211,7 +217,7 @@ export function CollectionProductManager({
                     </div>
                     <div>
                       <p className="text-sm font-medium text-gray-800 truncate max-w-[200px]">{product.name}</p>
-                      <p className="text-[10px] text-gray-400">৳{product.price}</p>
+                      <p className="text-[10px] text-gray-400">৳{product.price || (product.variants?.[0]?.price)}</p>
                     </div>
                   </div>
                   <button
@@ -267,7 +273,7 @@ export function CollectionProductManager({
                     <div className="w-9 h-9 rounded-lg bg-gray-100 overflow-hidden flex-shrink-0">
                       {product?.images?.[0] ? (
                         <img
-                          src={`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/product-images/file/${product.images[0].id}`}
+                          src={product.images[0].image_url ? product.images[0].image_url : `${process.env.NEXT_PUBLIC_API_URL || '/api/v1'}/product-images/file/${product.images[0].id}`}
                           alt={product.name}
                           className="w-full h-full object-cover"
                         />
@@ -283,9 +289,7 @@ export function CollectionProductManager({
                       <p className="text-sm font-medium text-gray-800 truncate">
                         {product?.name || `Product #${productId}`}
                       </p>
-                      {product?.price && (
-                        <p className="text-[10px] text-gray-400">৳{product.price}</p>
-                      )}
+                      <p className="text-[10px] text-gray-400">৳{product?.price || product?.variants?.[0]?.price || 0}</p>
                     </div>
 
                     {/* Reorder buttons */}

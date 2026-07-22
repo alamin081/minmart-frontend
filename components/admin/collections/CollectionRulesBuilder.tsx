@@ -21,17 +21,24 @@ export function CollectionRulesBuilder({
   onChange,
   categories = [],
 }: CollectionRulesBuilderProps) {
-  const [rules, setRules] = useState<CollectionRules>(
-    value || {
-      filters: { tags: [], tagMatch: 'any', categories: [], inStock: false },
-      sort: { field: 'createdAt', order: 'DESC' },
-      limit: 50,
-    },
-  );
+  const defaultRules: CollectionRules = {
+    filters: { tags: [], tagMatch: 'any', categories: [], inStock: false },
+    sort: { field: 'createdAt', order: 'DESC' },
+    limit: 50,
+  };
 
+  const [rules, setRules] = useState<CollectionRules>(value || defaultRules);
+
+  // Sync from parent when value changes (deep comparison)
   useEffect(() => {
-    if (value) setRules(value);
-  }, [value]);
+    const incoming = value || defaultRules;
+    setRules((prev) => {
+      if (JSON.stringify(prev) !== JSON.stringify(incoming)) {
+        return incoming;
+      }
+      return prev;
+    });
+  }, [JSON.stringify(value)]);
 
   const updateFilters = (key: string, val: any) => {
     const updated = {
