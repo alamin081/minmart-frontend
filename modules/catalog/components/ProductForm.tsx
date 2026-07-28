@@ -763,7 +763,6 @@ export function ProductForm({ product, onSubmit, loading }: ProductFormProps) {
                         className={`${inputOk} !py-2.5 text-xs`}
                       />
                     </div>
-                    </div>
                   </div>
                 </div>
               );

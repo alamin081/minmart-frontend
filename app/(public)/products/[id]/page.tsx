@@ -15,6 +15,8 @@ import toast from 'react-hot-toast';
 import { CartToast } from '@/components/feedback/CartToast';
 import { APP_CONFIG } from '@/config/constants';
 import { ROUTES } from '@/config/routes';
+import { useProductDisplayConfig } from '@/modules/product-display/hooks';
+import { DynamicSectionRenderer } from '@/modules/product-display/components/storefront/DynamicSectionRenderer';
 
 const WhatsAppIcon = () => (
   <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
@@ -353,13 +355,6 @@ export default function ProductDetailPage() {
               </span>
             </div>
 
-            {/* Description */}
-            {product.description && (
-              <div className="mt-6">
-                <h3 className="text-sm font-semibold text-gray-800 mb-2">Description</h3>
-                <p className="text-sm text-gray-600 leading-relaxed">{product.description}</p>
-              </div>
-            )}
 
             {/* Quantity Selector + Share & Wishlist in a neat row */}
             <div className="mt-8 flex items-center justify-between border-t border-b border-gray-100 py-4">
@@ -445,9 +440,29 @@ export default function ProductDetailPage() {
                 </div>
               ))}
             </div>
+
+            {/* ─── Dynamic Display Sections (from Product Display Manager) ─── */}
+            <DynamicDisplaySections productId={id} />
           </div>
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * DynamicDisplaySections — Renders resolved sections from the display config.
+ * Shows below the trust badges. Falls back gracefully if no config exists.
+ */
+function DynamicDisplaySections({ productId }: { productId: number }) {
+  const { data: displayConfig, isLoading } = useProductDisplayConfig(productId);
+
+  if (isLoading || !displayConfig) return null;
+
+  return (
+    <DynamicSectionRenderer
+      displayConfig={displayConfig}
+      productId={productId}
+    />
   );
 }

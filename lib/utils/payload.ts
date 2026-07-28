@@ -50,6 +50,7 @@ export interface VariantFormValues {
   quantity?: string | number;
   unit?: UnitType | '';
   compare_at_price?: string | number;
+  is_default?: boolean;
   // ───────────────────────────────────────
 }
 

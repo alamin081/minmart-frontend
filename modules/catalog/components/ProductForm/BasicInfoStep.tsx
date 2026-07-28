@@ -51,6 +51,32 @@ interface BasicInfoStepProps {
 const ITEM_FORM_OPTIONS = ['Liquid', 'Powder', 'Tablet', 'Cream', 'Gel', 'Spray', 'Bar', 'Other'];
 const PACKAGING_OPTIONS = ['Pouch', 'Bottle', 'Box', 'Sachet', 'Tray', 'Can', 'Jar', 'Other'];
 
+// ── Predefined Product Types (matching backend canonical types) ───
+const PRODUCT_TYPE_OPTIONS = [
+  { value: 'food', label: 'Food' },
+  { value: 'beverage', label: 'Beverage' },
+  { value: 'electronics', label: 'Electronics' },
+  { value: 'cosmetics', label: 'Cosmetics' },
+  { value: 'medicine', label: 'Medicine' },
+  { value: 'fashion', label: 'Fashion' },
+  { value: 'baby', label: 'Baby' },
+  { value: 'cleaning', label: 'Cleaning' },
+] as const;
+
+const CANONICAL_VALUES = new Set(PRODUCT_TYPE_OPTIONS.map((o) => o.value));
+
+/** Normalize a free-text product type to slug format */
+function normalizeCustomType(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9\s_-]/g, '')
+    .replace(/[\s-]+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_|_$/g, '')
+    .slice(0, 100);
+}
+
 // ── Toggle Switch Helper ──────────────────────────────────
 
 function ToggleSwitch({ checked, onToggle, label, desc }: { checked: boolean; onToggle: () => void; label: string; desc?: string }) {
@@ -71,6 +97,9 @@ function ToggleSwitch({ checked, onToggle, label, desc }: { checked: boolean; on
 
 export function BasicInfoStep({ values, onChange, errors = {} }: BasicInfoStepProps) {
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
+  const [isCustomProductType, setIsCustomProductType] = useState(
+    () => !!values.product_type && !CANONICAL_VALUES.has(values.product_type),
+  );
 
   const update = (key: keyof BasicInfoValues, value: unknown) => {
     onChange({ ...values, [key]: value });
@@ -180,6 +209,55 @@ export function BasicInfoStep({ values, onChange, errors = {} }: BasicInfoStepPr
             <p className="text-xs text-gray-400 mt-1">Optional — select or create a brand</p>
           </div>
 
+          {/* Product Type — dropdown with predefined types + custom option */}
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Product Type</label>
+            <select
+              value={
+                isCustomProductType
+                  ? '__custom__'
+                  : values.product_type || ''
+              }
+              onChange={(e) => {
+                const val = e.target.value;
+                if (val === '__custom__') {
+                  setIsCustomProductType(true);
+                  update('product_type', '');
+                } else {
+                  setIsCustomProductType(false);
+                  update('product_type', val);
+                }
+              }}
+              className={inputOk}
+            >
+              <option value="">None (will use default template)</option>
+              {PRODUCT_TYPE_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+              <option value="__custom__">Custom…</option>
+            </select>
+
+            {/* Custom type text input — shown only when "Custom…" is selected */}
+            {isCustomProductType && (
+              <div className="mt-2">
+                <input
+                  value={values.product_type}
+                  onChange={(e) => update('product_type', e.target.value)}
+                  placeholder="e.g., Pet Supplies, Home & Garden"
+                  className={inputOk}
+                  autoFocus
+                />
+                {values.product_type && (
+                  <p className="text-xs text-gray-400 mt-1">
+                    Will be saved as: <span className="font-mono text-violet-600">{normalizeCustomType(values.product_type) || '—'}</span>
+                  </p>
+                )}
+              </div>
+            )}
+
+            <p className="text-xs text-gray-400 mt-1">Optional — determines which display template is used</p>
+          </div>
+
           {/* Featured toggle */}
           <div>
             <button
@@ -216,26 +294,15 @@ export function BasicInfoStep({ values, onChange, errors = {} }: BasicInfoStepPr
         icon={<Sparkles size={16} className="text-amber-500" />}
         gradientFrom="from-amber-50"
       >
-        {/* Row 1: Product Type + Model Name */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Product Type</label>
-            <input
-              value={values.product_type}
-              onChange={(e) => update('product_type', e.target.value)}
-              placeholder="e.g., Liquid Detergent, Fresh Vegetable"
-              className={inputOk}
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Model Name</label>
-            <input
-              value={values.model_name}
-              onChange={(e) => update('model_name', e.target.value)}
-              placeholder="e.g., Matic Top Load, Premium Series"
-              className={inputOk}
-            />
-          </div>
+        {/* Row 1: Model Name (Product Type moved to Basic Info section) */}
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-1.5">Model Name</label>
+          <input
+            value={values.model_name}
+            onChange={(e) => update('model_name', e.target.value)}
+            placeholder="e.g., Matic Top Load, Premium Series"
+            className={inputOk}
+          />
         </div>
 
         {/* Row 2: Fragrance + Item Form */}

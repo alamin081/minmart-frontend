@@ -9,7 +9,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   Package, Eye, Edit, Trash2, RotateCcw, MoreHorizontal,
-  ArrowUpDown, ArrowUp, ArrowDown, Tag,
+  ArrowUpDown, ArrowUp, ArrowDown, Tag, Settings,
 } from 'lucide-react';
 import { VariantDisplay } from '@/components/shared/VariantDisplay';
 import { TagBadgeList } from '@/components/shared/TagBadge';
@@ -271,6 +271,13 @@ export function ProductTable({
                                 onClick={() => setOpenMenu(null)}
                               >
                                 <Edit size={14} /> Edit
+                              </Link>
+                              <Link
+                                href={`/dashboard/admin/products/${p.id}/display`}
+                                className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                                onClick={() => setOpenMenu(null)}
+                              >
+                                <Settings size={14} /> Manage Display
                               </Link>
                               <hr className="my-1 border-gray-100" />
                               {p.deleted_at ? (

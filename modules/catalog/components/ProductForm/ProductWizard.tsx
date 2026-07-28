@@ -271,8 +271,16 @@ export function ProductWizard({ product }: ProductWizardProps) {
       meta_title: seo.meta_title?.trim() || undefined,
       meta_description: seo.meta_description?.trim() || undefined,
       keywords: seo.keywords?.trim() || undefined,
-      // Highlights
-      product_type: basicInfo.product_type?.trim() || undefined,
+      // Highlights — normalize custom product_type to slug format
+      product_type: (() => {
+        const raw = basicInfo.product_type?.trim();
+        if (!raw) return undefined;
+        // Canonical types (food, beverage, etc.) are already normalized
+        const CANONICAL = new Set(['food', 'beverage', 'electronics', 'cosmetics', 'medicine', 'fashion', 'baby', 'cleaning']);
+        if (CANONICAL.has(raw)) return raw;
+        // Custom types: normalize to slug format
+        return raw.toLowerCase().replace(/[^a-z0-9\s_-]/g, '').replace(/[\s-]+/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '').slice(0, 100) || undefined;
+      })(),
       model_name: basicInfo.model_name?.trim() || undefined,
       fragrance: basicInfo.fragrance?.trim() || undefined,
       item_form: basicInfo.item_form || undefined,

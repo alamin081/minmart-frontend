@@ -11,7 +11,7 @@ import Link from 'next/link';
 import {
   ChevronRight, ArrowLeft, Edit, Trash2, Plus, Star, Loader2,
   Package, Tag, Eye, BarChart3, Image as ImageIcon, Search, Globe,
-  TrendingUp, DollarSign, ShoppingCart, AlertCircle,
+  TrendingUp, DollarSign, ShoppingCart, AlertCircle, Settings,
 } from 'lucide-react';
 import { useProduct, useDeleteProduct } from '@/modules/catalog/hooks/useProducts';
 import { useVariants, useCreateVariant, useUpdateVariant, useDeleteVariant } from '@/modules/catalog/hooks/useVariants';
@@ -26,10 +26,11 @@ import {
   formatVariantUnit, calculateDiscountPercent,
   type Product, type ProductVariant,
 } from '@/types/product.types';
+import { useProductDisplayConfig } from '@/modules/product-display/hooks';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
-type TabId = 'variants' | 'details' | 'images' | 'seo' | 'analytics';
+type TabId = 'variants' | 'details' | 'images' | 'seo' | 'analytics' | 'display';
 
 const TABS: { id: TabId; label: string; icon: React.ReactNode }[] = [
   { id: 'variants', label: 'Variants', icon: <Tag size={16} /> },
@@ -37,6 +38,7 @@ const TABS: { id: TabId; label: string; icon: React.ReactNode }[] = [
   { id: 'images', label: 'Images', icon: <ImageIcon size={16} /> },
   { id: 'seo', label: 'SEO', icon: <Globe size={16} /> },
   { id: 'analytics', label: 'Analytics', icon: <BarChart3 size={16} /> },
+  { id: 'display', label: 'Display', icon: <Settings size={16} /> },
 ];
 
 function StatusBadge({ status }: { status: string }) {
@@ -443,6 +445,100 @@ function AnalyticsTab({ product }: { product: Product }) {
 }
 
 // ═══════════════════════════════════════════════════════════
+// DISPLAY TAB
+// ═══════════════════════════════════════════════════════════
+
+function DisplayTab({ product }: { product: Product }) {
+  const { data: displayConfig, isLoading } = useProductDisplayConfig(product.id);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-16">
+        <Loader2 className="w-8 h-8 animate-spin text-violet-500" />
+      </div>
+    );
+  }
+
+  const visibleCount = displayConfig
+    ? Object.values(displayConfig.visible_fields || {}).filter(Boolean).length
+    : 0;
+  const sectionCount = displayConfig?.layout_config?.sections?.length || 0;
+  const customFieldCount = displayConfig?.custom_attributes?.length || 0;
+
+  return (
+    <div className="space-y-6">
+      {/* Quick Status */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {[
+          { label: 'Visible Fields', value: visibleCount, color: 'text-violet-600 bg-violet-50' },
+          { label: 'Layout Sections', value: sectionCount, color: 'text-blue-600 bg-blue-50' },
+          { label: 'Custom Fields', value: customFieldCount, color: 'text-emerald-600 bg-emerald-50' },
+          { label: 'Product Type', value: displayConfig?.product_type || 'default', color: 'text-orange-600 bg-orange-50' },
+        ].map((s) => (
+          <div key={s.label} className={`rounded-xl p-4 ${s.color}`}>
+            <p className="text-2xl font-bold">{s.value}</p>
+            <p className="text-xs font-semibold mt-1 opacity-75">{s.label}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Current Config Info */}
+      {displayConfig ? (
+        <div className="bg-white rounded-xl border border-gray-100 p-5">
+          <h4 className="text-sm font-bold text-gray-800 mb-3">Current Configuration</h4>
+          <div className="space-y-2 text-sm">
+            <div className="flex justify-between">
+              <span className="text-gray-500">Product Name</span>
+              <span className="font-medium text-gray-800">{displayConfig.product_name}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-gray-500">Product Type</span>
+              <span className="font-medium text-gray-800 capitalize">{displayConfig.product_type || 'default'}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-gray-500">Visible Fields</span>
+              <span className="font-medium text-gray-800">{visibleCount} fields active</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-gray-500">Layout Sections</span>
+              <span className="font-medium text-gray-800">{sectionCount} sections</span>
+            </div>
+            {customFieldCount > 0 && (
+              <div className="flex justify-between">
+                <span className="text-gray-500">Custom Attributes</span>
+                <span className="font-medium text-gray-800">{customFieldCount} attributes</span>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="bg-gray-50 rounded-xl border border-gray-100 p-8 text-center">
+          <Settings size={32} className="mx-auto mb-2 text-gray-300" />
+          <p className="text-sm text-gray-500">No display configuration found</p>
+          <p className="text-xs text-gray-400 mt-1">Open the Display Manager to configure how this product appears on the storefront</p>
+        </div>
+      )}
+
+      {/* CTA to full Display Manager */}
+      <div className="bg-gradient-to-r from-violet-50 to-purple-50 rounded-xl border border-violet-100 p-6 flex items-center justify-between">
+        <div>
+          <h4 className="text-sm font-bold text-violet-800">Display Manager</h4>
+          <p className="text-xs text-violet-600 mt-1">
+            Full editor with field toggles, section builder, custom fields, related products, and live preview
+          </p>
+        </div>
+        <Link
+          href={`/dashboard/admin/products/${product.id}/display`}
+          className="flex items-center gap-2 px-5 py-2.5 bg-violet-600 text-white rounded-xl text-sm font-bold hover:bg-violet-700 transition-colors shadow-sm whitespace-nowrap"
+        >
+          <Settings size={14} /> Open Display Manager
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════
 // MAIN PAGE
 // ═══════════════════════════════════════════════════════════
 
@@ -502,6 +598,12 @@ export default function ProductDetailPage() {
           <ArrowLeft size={16} /> Back
         </button>
         <div className="flex items-center gap-2">
+          <Link
+            href={`/dashboard/admin/products/${product.id}/display`}
+            className="flex items-center gap-1.5 px-4 py-2 border border-violet-200 text-violet-600 rounded-lg text-sm font-semibold hover:bg-violet-50 transition-colors"
+          >
+            <Settings size={14} /> Manage Display
+          </Link>
           <Link
             href={`/dashboard/admin/products/${product.id}/edit`}
             className="flex items-center gap-1.5 px-4 py-2 bg-violet-600 text-white rounded-lg text-sm font-bold hover:bg-violet-700 transition-colors"
@@ -603,6 +705,7 @@ export default function ProductDetailPage() {
           {activeTab === 'images' && <ImagesTab product={product} />}
           {activeTab === 'seo' && <SeoTab product={product} />}
           {activeTab === 'analytics' && <AnalyticsTab product={product} />}
+          {activeTab === 'display' && <DisplayTab product={product} />}
         </div>
       </div>
 
