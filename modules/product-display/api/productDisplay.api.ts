@@ -50,8 +50,10 @@ export const productDisplayApi = {
   },
 
   // ─── Per-Product Display Config ───────────────────────────────
-  async getResolvedDisplay(productId: number): Promise<ResolvedDisplayPayload> {
-    const res = await apiClient.get(`${BASE}/product/${productId}`);
+  async getResolvedDisplay(productId: number, mode?: string): Promise<ResolvedDisplayPayload> {
+    const res = await apiClient.get(`${BASE}/product/${productId}`, {
+      params: mode ? { mode } : {},
+    });
     return res.data.data || res.data;
   },
 

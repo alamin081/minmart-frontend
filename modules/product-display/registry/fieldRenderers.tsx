@@ -14,6 +14,11 @@ import {
   ComplianceBadge,
   BooleanRow,
   VideoEmbed,
+  GalleryCarousel,
+  PriceBlock,
+  Model3DViewer,
+  BadgeChip,
+  FileDownloadLink,
 } from '../components/storefront/FieldRendererComponents';
 import type { FieldDataType } from '../types/display.types';
 
@@ -26,6 +31,26 @@ interface RenderCtx {
 // ─── Named field renderers ───────────────────────────────────
 
 const FIELD_RENDERERS: Record<string, (value: any, ctx: RenderCtx) => React.ReactNode> = {
+  // ── Media renderers ──
+  gallery:             (v) => <GalleryCarousel images={Array.isArray(v) ? v : [v]} />,
+  model_3d_url:        (v) => <Model3DViewer url={v as string} />,
+  // ── Pricing renderers ──
+  price:               (v, ctx) => {
+    // PriceBlock will be rendered by the `price` key; compare_at_price is consumed here too.
+    // The resolved_values object is not available in ctx, so price is rendered standalone.
+    return <PriceBlock price={Number(v)} />;
+  },
+  compare_at_price:    (v, ctx) => {
+    // compare_at_price is best rendered alongside price via PriceBlock.
+    // As a standalone fallback, show strikethrough MRP.
+    return (
+      <div className="py-2 border-b border-gray-50 last:border-0">
+        <span className="text-sm text-gray-400 line-through">৳{Number(v).toLocaleString('en-BD')}</span>
+        <span className="text-[10px] text-gray-400 ml-2">MRP</span>
+      </div>
+    );
+  },
+  // ── Product core renderers ──
   category:            (v, ctx) => <TextRow label={ctx.hideLabel ? '' : 'Category'} value={v} />,
   brand:               (v, ctx) => <TextRow label={ctx.hideLabel ? '' : 'Brand'} value={v} />,
   tags:                (v) => <BadgeList items={v as string[]} />,
@@ -55,12 +80,17 @@ const FIELD_RENDERERS: Record<string, (value: any, ctx: RenderCtx) => React.Reac
   quantity_unit:       (v, ctx) => <TextRow label={ctx.hideLabel ? '' : 'Pack Size'} value={v} />,
   barcode:             (v, ctx) => <TextRow label={ctx.hideLabel ? '' : 'Barcode'} value={v} />,
   variant_attributes:  (v, ctx) => <KeyValueTable label={ctx.hideLabel ? '' : 'Specifications'} data={v} />,
-  // Custom attribute renderers
+  // ── Custom attribute renderers ──
   nutrition_facts:     (v, ctx) => <KeyValueTable label={ctx.hideLabel ? '' : 'Nutrition Facts'} data={v} />,
   warranty_details:    (v, ctx) => <RichTextBlock label={ctx.hideLabel ? '' : 'Warranty'} html={v} />,
   return_policy:       (v, ctx) => <RichTextBlock label={ctx.hideLabel ? '' : 'Return Policy'} html={v} />,
   video_url:           (v) => <VideoEmbed url={v as string} />,
   promotional_text:    (v, ctx) => <TextRow label={ctx.hideLabel ? '' : 'Promotion'} value={v} />,
+  custom_badge:        (v) => <BadgeChip text={String(v)} />,
+  downloadable_file:   (v) => {
+    const val = typeof v === 'object' && v !== null ? v as Record<string, string> : { url: String(v) };
+    return <FileDownloadLink url={val.url || String(v)} filename={val.filename} size={val.size} />;
+  },
 };
 
 // ─── Generic renderers by data_type ──────────────────────────
@@ -92,6 +122,8 @@ function genericRenderer(dataType: FieldDataType, fieldKey: string, value: any, 
       return <ListRow label={displayLabel} items={value} />;
     case 'KEY_VALUE_LIST':
       return <KeyValueTable label={displayLabel} data={value} />;
+    case 'IMAGE':
+      return <GalleryCarousel images={Array.isArray(value) ? value : [String(value)]} />;
     default:
       return <TextRow label={displayLabel} value={String(value)} />;
   }

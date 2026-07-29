@@ -154,43 +154,29 @@ export function Header() {
           {/* Location Button */}
           <button
             onClick={() => setIsModalOpen(true)}
-            className={`flex items-center gap-1.5 px-3 py-2 border rounded-md transition-all hover:shadow-sm ${
-              is_location_set
-                ? 'border-green-400 bg-green-50 text-green-700 hover:bg-green-100'
-                : 'border-pink-400 bg-white text-gray-700 hover:bg-pink-50'
-            }`}
+            className="flex items-center gap-3 px-4 py-2 rounded-full bg-[#f4f5f8] hover:bg-gray-100 transition-colors flex-shrink-0"
           >
-            <MapPin size={16} className={is_location_set ? 'text-green-500' : 'text-pink-500'} />
-            {is_location_set && locationLabel ? (
-              <span className="flex items-center gap-1.5 text-sm font-medium">
-                {locationLabel}
-                {is_serviceable && (
-                  <span className="w-2 h-2 rounded-full bg-green-500 inline-block" title="Delivery available" />
-                )}
-                <ChevronDown size={14} className="text-gray-400" />
+            <MapPin size={20} className="text-purple-700" />
+            <div className="flex flex-col items-start text-left">
+              <span className="text-[11px] text-gray-500 font-medium leading-tight">Deliver to</span>
+              <span className="text-sm font-semibold text-gray-900 leading-tight">
+                {is_location_set && locationLabel ? locationLabel : 'Select Location'}
               </span>
-            ) : (
-              <span className="text-sm font-medium">Select Location</span>
-            )}
+            </div>
+            <ChevronDown size={16} className="text-gray-500 ml-1" />
           </button>
 
           {/* Search */}
           <div className="flex items-center flex-1 max-w-xl mx-4 relative">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <Search size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={handleSearchKeyDown}
-              placeholder="Search for products..."
-              className="w-full pl-9 pr-16 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-green-500 text-sm"
+              placeholder="Search for groceries, fruits, vegetables, snacks..."
+              className="w-full pl-12 pr-6 py-2.5 bg-white border border-indigo-100 hover:border-indigo-200 focus:border-indigo-300 rounded-full outline-none focus:ring-4 focus:ring-indigo-50/50 text-sm transition-all text-gray-700 placeholder-gray-400"
             />
-            <button
-              onClick={handleSearchSubmit}
-              className="absolute right-1 top-1/2 -translate-y-1/2 px-3 py-1.5 bg-green-500 hover:bg-green-600 text-white text-xs font-semibold rounded-md transition-colors"
-            >
-              Search
-            </button>
           </div>
 
           <div className="flex items-center gap-5">

@@ -8,7 +8,7 @@
  */
 'use client';
 
-import React, { useState, useEffect, use } from 'react';
+import React, { useState, useEffect, useCallback, use } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft, Save, RotateCcw, Loader2, Layout, Eye,
@@ -47,6 +47,9 @@ import type {
 // Storefront preview components
 import { DynamicSectionRenderer } from '@/modules/product-display/components/storefront/DynamicSectionRenderer';
 
+// Field → Section mapping (single source of truth for default sections)
+import { getDefaultSectionForField, DEFAULT_SECTION_TITLES, type SectionKey } from '@/modules/product-display/config/field-section-map';
+
 interface PageProps {
   params: Promise<{ id: string }>;
 }
@@ -56,7 +59,7 @@ export default function ProductDisplayPage({ params }: PageProps) {
   const productId = parseInt(id, 10);
 
   // ─── Data fetching ──────────────────────────────────────────
-  const { data: displayConfig, isLoading: configLoading } = useProductDisplayConfig(productId);
+  const { data: displayConfig, isLoading: configLoading } = useProductDisplayConfig(productId, 'admin');
   const { data: fields } = useFieldRegistry(displayConfig?.product_type || undefined);
   const { data: templates } = useDisplayTemplates();
   const { data: relatedProducts } = useRelatedProducts(productId);
@@ -72,7 +75,6 @@ export default function ProductDisplayPage({ params }: PageProps) {
   const removeRelated = useRemoveRelatedProduct(productId);
 
   // ─── Local state (in-memory form) ──────────────────────────
-  const [visibleFields, setVisibleFields] = useState<Record<string, boolean>>({});
   const [layoutConfig, setLayoutConfig] = useState<{ sections: LayoutSection[] }>({ sections: [] });
   const [cardConfig, setCardConfig] = useState<Record<string, any>>({});
   const [selectedTemplateId, setSelectedTemplateId] = useState<number | null>(null);
@@ -85,17 +87,75 @@ export default function ProductDisplayPage({ params }: PageProps) {
   // Sync from server data
   useEffect(() => {
     if (displayConfig) {
-      setVisibleFields(displayConfig.visible_fields || {});
       setLayoutConfig(displayConfig.layout_config || { sections: [] });
       setCardConfig(displayConfig.card_config || {});
       setIsDirty(false);
     }
   }, [displayConfig]);
 
+  // ─── Visibility helpers (derived from layoutConfig.sections) ─
+
+  /**
+   * A field is visible if and only if it appears in any section's `fields[]` array.
+   */
+  const isFieldVisible = useCallback(
+    (fieldKey: string): boolean => {
+      return layoutConfig.sections.some(
+        (s) => s.type === 'FIELD_LIST' && (s.fields || []).includes(fieldKey),
+      );
+    },
+    [layoutConfig.sections],
+  );
+
   // ─── Handlers ──────────────────────────────────────────────
 
-  const toggleField = (key: string) => {
-    setVisibleFields((prev) => ({ ...prev, [key]: !prev[key] }));
+  /**
+   * Toggle a field's visibility by adding/removing it from layout sections.
+   * - If already in a section → remove from ALL sections
+   * - If not in any section → add to `targetSectionKey` (or default from field-section-map)
+   */
+  const toggleField = (fieldKey: string, targetSectionKey?: string) => {
+    setLayoutConfig((prev) => {
+      const alreadyVisible = prev.sections.some(
+        (s) => s.type === 'FIELD_LIST' && (s.fields || []).includes(fieldKey),
+      );
+
+      if (alreadyVisible) {
+        // Remove field from ALL sections
+        const updated = prev.sections.map((s) => {
+          if (s.type !== 'FIELD_LIST') return s;
+          const filtered = (s.fields || []).filter((fk: string) => fk !== fieldKey);
+          return { ...s, fields: filtered };
+        });
+        return { sections: updated };
+      } else {
+        // Add field to the target section (or default)
+        const sectionKey = targetSectionKey || getDefaultSectionForField(fieldKey);
+        const existingSection = prev.sections.find(
+          (s) => s.key === sectionKey && s.type === 'FIELD_LIST',
+        );
+
+        if (existingSection) {
+          // Append to existing section
+          const updated = prev.sections.map((s) =>
+            s.key === sectionKey && s.type === 'FIELD_LIST'
+              ? { ...s, fields: [...(s.fields || []), fieldKey] }
+              : s,
+          );
+          return { sections: updated };
+        } else {
+          // Create a new section
+          const newSection: LayoutSection = {
+            key: sectionKey,
+            type: 'FIELD_LIST',
+            title: DEFAULT_SECTION_TITLES[sectionKey as SectionKey] || sectionKey,
+            order: prev.sections.length,
+            fields: [fieldKey],
+          };
+          return { sections: [...prev.sections, newSection] };
+        }
+      }
+    });
     setIsDirty(true);
   };
 
@@ -103,7 +163,6 @@ export default function ProductDisplayPage({ params }: PageProps) {
     upsertConfig.mutate({
       is_custom: isCustom,
       template_id: selectedTemplateId,
-      visible_fields: visibleFields,
       layout_config: layoutConfig,
       card_config: cardConfig,
     });
@@ -124,47 +183,17 @@ export default function ProductDisplayPage({ params }: PageProps) {
     });
   };
 
-  // Build preview config from local state — filter resolved_values by current toggles
-  const previewConfig: ResolvedDisplayPayload | null = (() => {
-    if (!displayConfig) return null;
-
-    // Filter resolved_values to only include keys where visibleFields[key] is true
-    const filteredValues: Record<string, any> = {};
-    for (const [key, val] of Object.entries(displayConfig.resolved_values || {})) {
-      if (visibleFields[key]) {
-        filteredValues[key] = val;
+  // Build preview config from local layoutConfig + server resolved_values.
+  // Since mode='admin' returns ALL field values from the backend,
+  // the sections themselves control what gets rendered — no client-side filtering needed.
+  const previewConfig: ResolvedDisplayPayload | null = displayConfig
+    ? {
+        ...displayConfig,
+        layout_config: layoutConfig,
+        card_config: cardConfig,
+        // resolved_values already contains ALL field values (admin mode)
       }
-    }
-
-    // Also include custom attributes that have values (they're always visible)
-    for (const ca of displayConfig.custom_attributes || []) {
-      if (displayConfig.resolved_values?.[ca.field_key] !== undefined) {
-        if (visibleFields[ca.field_key] !== false) {
-          filteredValues[ca.field_key] = displayConfig.resolved_values[ca.field_key];
-        }
-      }
-    }
-
-    // Filter layout sections: remove fields that are no longer visible, drop empty sections
-    const filteredSections = (layoutConfig.sections || [])
-      .map((section: LayoutSection) => {
-        if (section.type !== 'FIELD_LIST') return section;
-        const nonEmptyFields = (section.fields || []).filter(
-          (fk: string) => filteredValues[fk] !== undefined,
-        );
-        if (nonEmptyFields.length === 0) return null;
-        return { ...section, fields: nonEmptyFields };
-      })
-      .filter(Boolean) as LayoutSection[];
-
-    return {
-      ...displayConfig,
-      visible_fields: visibleFields,
-      layout_config: { sections: filteredSections },
-      card_config: cardConfig,
-      resolved_values: filteredValues,
-    };
-  })();
+    : null;
 
   // ─── Loading state ─────────────────────────────────────────
 
@@ -285,7 +314,7 @@ export default function ProductDisplayPage({ params }: PageProps) {
             {activePanel === 'fields' && (
               <FieldTogglePanel
                 fields={fields || []}
-                visibleFields={visibleFields}
+                isFieldVisible={isFieldVisible}
                 onToggle={toggleField}
               />
             )}
@@ -444,11 +473,11 @@ function TemplateSelectorPanel({
 
 function FieldTogglePanel({
   fields,
-  visibleFields,
+  isFieldVisible,
   onToggle,
 }: {
   fields: FieldDefinition[];
-  visibleFields: Record<string, boolean>;
+  isFieldVisible: (key: string) => boolean;
   onToggle: (key: string) => void;
 }) {
   const BLOCKED = ['cost_price', 'sku'];
@@ -473,7 +502,7 @@ function FieldTogglePanel({
               <div className="grid grid-cols-2 gap-2">
                 {items.map((field) => {
                   const isBlocked = BLOCKED.includes(field.field_key);
-                  const isVisible = visibleFields[field.field_key] ?? false;
+                  const isVisible = isFieldVisible(field.field_key);
                   return (
                     <button
                       key={field.field_key}

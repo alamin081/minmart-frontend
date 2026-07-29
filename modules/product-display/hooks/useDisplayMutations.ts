@@ -6,7 +6,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { productDisplayApi } from '../api/productDisplay.api';
-import { DISPLAY_CONFIG_KEY } from './useProductDisplayConfig';
+import { DISPLAY_CONFIG_BASE_KEY } from './useProductDisplayConfig';
 import type {
   UpsertDisplayConfigRequest,
   ReorderSectionsRequest,
@@ -24,7 +24,7 @@ export function useUpsertDisplayConfig(productId: number) {
     mutationFn: (data: UpsertDisplayConfigRequest) =>
       productDisplayApi.upsertConfig(productId, data),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: DISPLAY_CONFIG_KEY(productId) });
+      qc.invalidateQueries({ queryKey: DISPLAY_CONFIG_BASE_KEY(productId) });
       toast.success('Display configuration saved');
     },
     onError: (err: any) => {
@@ -38,7 +38,7 @@ export function useResetDisplayConfig(productId: number) {
   return useMutation({
     mutationFn: () => productDisplayApi.resetConfig(productId),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: DISPLAY_CONFIG_KEY(productId) });
+      qc.invalidateQueries({ queryKey: DISPLAY_CONFIG_BASE_KEY(productId) });
       toast.success('Reset to template defaults');
     },
     onError: (err: any) => {
@@ -53,7 +53,7 @@ export function useReorderSections(productId: number) {
     mutationFn: (data: ReorderSectionsRequest) =>
       productDisplayApi.reorderSections(productId, data),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: DISPLAY_CONFIG_KEY(productId) });
+      qc.invalidateQueries({ queryKey: DISPLAY_CONFIG_BASE_KEY(productId) });
     },
     onError: (err: any) => {
       toast.error(getApiErrorMessage(err) || 'Failed to reorder sections', { duration: 5000 });
@@ -69,7 +69,7 @@ export function useAddCustomField(productId: number) {
     mutationFn: (data: CreateCustomAttributeRequest) =>
       productDisplayApi.addCustomField(productId, data),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: DISPLAY_CONFIG_KEY(productId) });
+      qc.invalidateQueries({ queryKey: DISPLAY_CONFIG_BASE_KEY(productId) });
       toast.success('Custom field added');
     },
     onError: (err: any) => {
@@ -84,7 +84,7 @@ export function useUpdateCustomField(productId: number) {
     mutationFn: ({ fieldId, data }: { fieldId: number; data: UpdateCustomAttributeRequest }) =>
       productDisplayApi.updateCustomField(productId, fieldId, data),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: DISPLAY_CONFIG_KEY(productId) });
+      qc.invalidateQueries({ queryKey: DISPLAY_CONFIG_BASE_KEY(productId) });
       toast.success('Custom field updated');
     },
     onError: (err: any) => {
@@ -99,7 +99,7 @@ export function useDeleteCustomField(productId: number) {
     mutationFn: (fieldId: number) =>
       productDisplayApi.deleteCustomField(productId, fieldId),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: DISPLAY_CONFIG_KEY(productId) });
+      qc.invalidateQueries({ queryKey: DISPLAY_CONFIG_BASE_KEY(productId) });
       toast.success('Custom field removed');
     },
     onError: (err: any) => {
