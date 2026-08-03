@@ -63,7 +63,7 @@ const PRODUCT_TYPE_OPTIONS = [
   { value: 'cleaning', label: 'Cleaning' },
 ] as const;
 
-const CANONICAL_VALUES = new Set(PRODUCT_TYPE_OPTIONS.map((o) => o.value));
+const CANONICAL_VALUES = new Set<string>(PRODUCT_TYPE_OPTIONS.map((o) => o.value));
 
 /** Normalize a free-text product type to slug format */
 function normalizeCustomType(raw: string): string {
