@@ -437,7 +437,7 @@ export interface CreateCategoryRequest {
   slug?: string;
   description?: string;
   image_url?: string;
-  parent_id?: number;
+  parent_id?: number | null;
   sort_order?: number;
   is_active?: boolean;
   // ─── Visibility ────────────────────────────────────────

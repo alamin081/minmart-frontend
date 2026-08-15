@@ -4,9 +4,10 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { categoryApi } from '../api/category.api';
+import { categoryApi } from '@/lib/api/category.api';
 import { categoryKeys } from './categoryKeys';
-import type { CreateCategoryDto, UpdateCategoryDto, DeleteCategoryResponse } from '../types/category.types';
+import type { CreateCategoryRequest, UpdateCategoryRequest } from '@/types/product.types';
+import type { DeleteCategoryResponse } from '../types/category.types';
 import type { ApiError } from '@/lib/api/client';
 import toast from 'react-hot-toast';
 
@@ -17,7 +18,7 @@ interface MutationCallbacks {
 export function useCreateCategory(callbacks?: MutationCallbacks) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: CreateCategoryDto) => categoryApi.create(data),
+    mutationFn: (data: CreateCategoryRequest) => categoryApi.create(data),
     onSuccess: (created) => {
       qc.invalidateQueries({ queryKey: categoryKeys.tree() });
       toast.success(`Category "${created.name}" created successfully`);
@@ -32,7 +33,7 @@ export function useCreateCategory(callbacks?: MutationCallbacks) {
 export function useUpdateCategory(callbacks?: MutationCallbacks) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: number; data: UpdateCategoryDto }) =>
+    mutationFn: ({ id, data }: { id: number; data: UpdateCategoryRequest }) =>
       categoryApi.update(id, data),
     onSuccess: (updated) => {
       qc.invalidateQueries({ queryKey: categoryKeys.tree() });

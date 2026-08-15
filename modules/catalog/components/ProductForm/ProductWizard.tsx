@@ -68,10 +68,13 @@ const STEPS = [
 
 interface ProductWizardProps {
   product?: Product | null;
+  /** Where to redirect after successful save. Defaults to admin products list. */
+  redirectPath?: string;
 }
 
-export function ProductWizard({ product }: ProductWizardProps) {
+export function ProductWizard({ product, redirectPath }: ProductWizardProps) {
   const router = useRouter();
+  const successRedirect = redirectPath || '/dashboard/admin/products';
   const isEdit = !!product;
 
   const createMut = useCreateProduct();
@@ -480,7 +483,7 @@ export function ProductWizard({ product }: ProductWizardProps) {
       }
 
       clearStorage();
-      router.push('/dashboard/admin/products');
+      router.push(successRedirect);
     } catch (err: any) {
       const apiErrors = getApiValidationErrors(err);
       if (apiErrors.length > 0) {

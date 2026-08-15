@@ -6,7 +6,7 @@
 
 import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { categoryApi } from '../api/category.api';
+import { categoryApi } from '@/lib/api/category.api';
 import { categoryKeys } from './categoryKeys';
 import {
   collectAllIds,
@@ -22,7 +22,7 @@ import type { CategoryTreeNode, CategoryStats, CategoryFilterStatus } from '../t
 export function useCategoryTreeData() {
   return useQuery({
     queryKey: categoryKeys.tree(),
-    queryFn: () => categoryApi.getTree(),
+    queryFn: () => categoryApi.getTree() as Promise<CategoryTreeNode[]>,
     staleTime: TREE_STALE_TIME_MS,
     retry: (count, error: { status?: number }) => {
       if (error.status && error.status >= 400 && error.status < 500) return false;

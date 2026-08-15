@@ -69,6 +69,7 @@ const SUPER_ADMIN_NAV: NavGroup[] = [
     items: [
       { href: '/dashboard/super-admin/profile', label: 'Profile', icon: '👤' },
       { href: '/dashboard/super-admin/settings', label: 'Settings', icon: '⚙️' },
+      { href: '/dashboard/super-admin/settings/storage', label: 'Storage', icon: '💾' },
     ],
   },
 ];

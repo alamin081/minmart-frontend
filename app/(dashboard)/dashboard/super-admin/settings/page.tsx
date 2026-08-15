@@ -80,6 +80,14 @@ export default function SettingsPage() {
           </div>
         </div>
 
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+          <h3 className="text-lg font-semibold mb-2">Storage Providers</h3>
+          <p className="text-sm text-gray-500 mb-4">Manage cloud storage providers (S3, MinIO, R2) and image migration status.</p>
+          <a href="/dashboard/super-admin/settings/storage" className="inline-block px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-lg border border-gray-300 hover:bg-gray-200 transition-colors">
+            Configure Storage
+          </a>
+        </div>
+
         <button onClick={handleSave}
           className="px-6 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors">
           Save Settings

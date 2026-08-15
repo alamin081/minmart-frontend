@@ -4,7 +4,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { categoryApi } from '../api/category.api';
+import { categoryApi } from '@/lib/api/category.api';
 import { categoryKeys } from './categoryKeys';
 
 export function useCategory(id: number | null) {

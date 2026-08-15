@@ -109,4 +109,21 @@ export const categoryApi = {
     const res = await apiClient.get(`/categories/${idOrSlug}/breadcrumbs`);
     return res.data.data || res.data;
   },
+
+  /** Upload a category image (banner, icon, etc.) */
+  async uploadImage(id: number, imageType: string, file: File): Promise<Category> {
+    const formData = new FormData();
+    formData.append('imageType', imageType);
+    formData.append('file', file);
+    const res = await apiClient.post(`/categories/${id}/images`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return res.data.data || res.data;
+  },
+
+  /** Delete a category image by type */
+  async deleteImage(id: number, imageType: string): Promise<{ success: boolean }> {
+    const res = await apiClient.delete(`/categories/${id}/images/${imageType}`);
+    return res.data;
+  },
 };
