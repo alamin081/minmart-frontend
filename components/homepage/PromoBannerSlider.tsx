@@ -89,8 +89,8 @@ export function PromoBannerSlider({ zone, className = '' }: Props) {
 
   const resolveImageUrl = (banner: PromoBanner) => {
     if (!banner.image_url) return null;
-    if (banner.image_url.startsWith('http')) return banner.image_url;
-    return `${env.API_BASE_URL.replace('/api/v1', '')}${banner.image_url}`;
+    // Use direct backend URL — Next.js proxy intercepts 302 redirects
+    return `${env.BACKEND_DIRECT_URL}/promo-banners/${banner.id}/raw`;
   };
 
   // ─── Don't render if no banners ───────────────────────────

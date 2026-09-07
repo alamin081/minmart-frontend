@@ -97,8 +97,8 @@ export default function ProductImagesPage() {
               {images.map((img) => (
                 <div key={img.id} className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden group relative">
                   <div className="aspect-square bg-gray-100 flex items-center justify-center">
-                    {img.image_url ? (
-                      <img src={img.image_url} alt={`Product ${img.product_id}`} className="w-full h-full object-cover" />
+                    {img.id ? (
+                      <img src={productImageApi.getImageUrl(img.id)} alt={`Product ${img.product_id}`} className="w-full h-full object-cover" />
                     ) : (
                       <span className="text-4xl">🖼️</span>
                     )}

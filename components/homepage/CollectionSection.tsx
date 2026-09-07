@@ -72,7 +72,7 @@ export function CollectionSection({ collection }: CollectionSectionProps) {
           {collection.image_url ? (
             <div className="w-8 h-8 rounded-lg overflow-hidden flex-shrink-0 border border-gray-100">
               <img
-                src={collection.image_url}
+                src={`${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000/api/v1'}/collections/${collection.id}/image/raw`}
                 alt={collection.name}
                 className="w-full h-full object-cover"
               />

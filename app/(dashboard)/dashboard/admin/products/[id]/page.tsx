@@ -28,7 +28,7 @@ import {
 } from '@/types/product.types';
 import { useProductDisplayConfig } from '@/modules/product-display/hooks';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+const API_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000/api/v1';
 
 type TabId = 'variants' | 'details' | 'images' | 'seo' | 'analytics' | 'display';
 
@@ -321,7 +321,7 @@ function ImagesTab({ product }: { product: Product }) {
           {sortedImages.map((img: any, idx: number) => (
             <div key={img.id} className={`relative group rounded-xl overflow-hidden border-2 aspect-square ${idx === 0 ? 'border-violet-300 ring-2 ring-violet-100' : 'border-gray-200'}`}>
               <img
-                src={img.image_url || `${API_URL}/product-images/file/${img.id}`}
+                src={`${API_URL}/product-images/file/${img.id}`}
                 alt={`Product image ${idx + 1}`}
                 className="w-full h-full object-cover"
                 loading="lazy"
@@ -626,7 +626,7 @@ export default function ProductDetailPage() {
           <div className="w-24 h-24 rounded-xl bg-gray-100 overflow-hidden shrink-0 border border-gray-200">
             {primaryImage ? (
               <img
-                src={primaryImage.image_url || `${API_URL}/product-images/file/${primaryImage.id}`}
+                src={`${API_URL}/product-images/file/${primaryImage.id}`}
                 alt={product.name}
                 className="w-full h-full object-cover"
               />

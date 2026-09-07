@@ -112,7 +112,7 @@ export default function CollectionsPage() {
                   <div className="h-44 bg-gradient-to-br from-violet-100 via-purple-50 to-fuchsia-100 relative overflow-hidden">
                     {col.image_url ? (
                       <img
-                        src={col.image_url}
+                        src={`${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000/api/v1'}/collections/${col.id}/image/raw`}
                         alt={col.name}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />

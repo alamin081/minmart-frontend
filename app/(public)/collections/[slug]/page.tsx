@@ -1,15 +1,14 @@
 /**
  * Collection Detail Page — /collections/[slug]
- * Displays collection banner, description, and product grid
+ * Clean, full-width Zepto-style product grid
  */
 'use client';
 
 import { Suspense, useState, useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { Package, ArrowUpDown, Loader2 } from 'lucide-react';
+import { Package, ArrowUpDown } from 'lucide-react';
 import { ProductCard } from '@/modules/products/components/ProductCard';
-import { TagFilter } from '@/components/shared/TagFilter';
 import { useCollection } from '@/hooks/use-collections';
 
 type SortOption = 'default' | 'price_asc' | 'price_desc' | 'rating' | 'newest';
@@ -19,12 +18,11 @@ export default function CollectionDetailPage() {
     <Suspense fallback={
       <div className="max-w-7xl mx-auto px-4 py-6">
         <div className="animate-pulse space-y-6">
-          <div className="h-4 bg-gray-100 rounded w-48" />
-          <div className="h-56 bg-gray-100 rounded-2xl" />
-          <div className="h-8 bg-gray-100 rounded-lg w-64" />
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-3">
+          <div className="h-44 sm:h-52 bg-gray-100 rounded-2xl md:rounded-3xl" />
+          <div className="h-6 bg-gray-100 rounded-lg w-48" />
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
             {Array.from({ length: 12 }).map((_, i) => (
-              <div key={i} className="h-48 bg-gray-100 rounded-xl" />
+              <div key={i} className="aspect-[3/4] bg-gray-100 rounded-2xl" />
             ))}
           </div>
         </div>
@@ -41,9 +39,8 @@ function CollectionDetailContent() {
   const { data: collection, isLoading: loading, error } = useCollection(slug);
 
   const [sort, setSort] = useState<SortOption>('default');
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [page, setPage] = useState(1);
-  const ITEMS_PER_PAGE = 20;
+  const ITEMS_PER_PAGE = 24;
 
   // Extract products from collection
   const allProducts = useMemo(() => {
@@ -54,20 +51,9 @@ function CollectionDetailContent() {
       .filter(Boolean);
   }, [collection]);
 
-  // Filter by tags
-  const filteredProducts = useMemo(() => {
-    let products = allProducts;
-    if (selectedTags.length > 0) {
-      products = products.filter((p: any) =>
-        p.tags?.some((t: any) => selectedTags.includes(t.tag || t)),
-      );
-    }
-    return products;
-  }, [allProducts, selectedTags]);
-
   // Sort
   const sortedProducts = useMemo(() => {
-    const list = [...filteredProducts];
+    const list = [...allProducts];
     switch (sort) {
       case 'price_asc':
         return list.sort((a, b) => (a.price || 0) - (b.price || 0));
@@ -80,7 +66,7 @@ function CollectionDetailContent() {
       default:
         return list;
     }
-  }, [filteredProducts, sort]);
+  }, [allProducts, sort]);
 
   // Paginate
   const totalPages = Math.ceil(sortedProducts.length / ITEMS_PER_PAGE);
@@ -93,13 +79,11 @@ function CollectionDetailContent() {
     return (
       <div className="max-w-7xl mx-auto px-4 py-6">
         <div className="animate-pulse space-y-6">
-          <div className="h-4 bg-gray-100 rounded w-48" />
-          <div className="h-56 bg-gray-100 rounded-2xl" />
-          <div className="h-8 bg-gray-100 rounded-lg w-64" />
-          <div className="h-4 bg-gray-100 rounded w-full max-w-lg" />
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-3">
+          <div className="h-44 sm:h-52 bg-gray-100 rounded-2xl md:rounded-3xl" />
+          <div className="h-6 bg-gray-100 rounded-lg w-48" />
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
             {Array.from({ length: 12 }).map((_, i) => (
-              <div key={i} className="h-48 bg-gray-100 rounded-xl" />
+              <div key={i} className="aspect-[3/4] bg-gray-100 rounded-2xl" />
             ))}
           </div>
         </div>
@@ -113,9 +97,9 @@ function CollectionDetailContent() {
         <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-red-50 flex items-center justify-center">
           <Package className="text-red-300" size={28} />
         </div>
-        <p className="text-sm font-semibold text-gray-500">Collection not found</p>
+        <p className="text-sm font-semibold text-gray-700">Collection not found</p>
         <p className="text-xs text-gray-400 mt-1">{error?.message || 'The collection you are looking for does not exist.'}</p>
-        <Link href="/collections" className="inline-block mt-4 px-4 py-2 bg-violet-600 text-white rounded-xl text-sm font-semibold hover:bg-violet-700 transition-colors">
+        <Link href="/collections" className="inline-block mt-4 px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 transition-colors">
           Browse Collections
         </Link>
       </div>
@@ -123,138 +107,84 @@ function CollectionDetailContent() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-6">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-xs text-gray-400 mb-4">
-        <Link href="/" className="hover:text-violet-600 transition-colors">Home</Link>
-        <span>/</span>
-        <Link href="/collections" className="hover:text-violet-600 transition-colors">Collections</Link>
-        <span>/</span>
-        <span className="text-gray-700 font-medium truncate max-w-[200px]">{collection.name}</span>
-      </nav>
-
-      {/* Banner */}
-      <div className="relative h-48 md:h-56 rounded-2xl overflow-hidden mb-6">
-        {collection.image_url ? (
-          <img
-            src={collection.image_url}
-            alt={collection.name}
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <div className="w-full h-full bg-gradient-to-br from-violet-200 via-purple-100 to-fuchsia-200 flex items-center justify-center">
-            <Package className="text-violet-300" size={64} />
+    <div className="max-w-7xl mx-auto px-4 py-5 sm:py-6 pb-24">
+      {/* Modern, Eye-Catching Header (No Harsh Lines) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+        <div>
+          <div className="flex items-center gap-3 flex-wrap">
+            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight">
+              {collection.name}
+            </h1>
+            <span className="inline-flex items-center text-xs font-bold text-emerald-700 bg-emerald-50/90 px-3 py-1 rounded-full border border-emerald-200/60 shadow-xs">
+              {allProducts.length} {allProducts.length === 1 ? 'item' : 'items'}
+            </span>
           </div>
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
-        <div className="absolute bottom-4 left-5 right-5">
-          <h1 className="text-2xl md:text-3xl font-bold text-white drop-shadow-md">
-            {collection.name}
-          </h1>
-          {collection.description && (
-            <p className="text-sm text-white/80 mt-1 max-w-2xl line-clamp-2">
+          {collection.description && collection.description.toLowerCase() !== collection.name.toLowerCase() && (
+            <p className="text-xs sm:text-sm text-gray-500 font-medium mt-1">
               {collection.description}
             </p>
           )}
-          <div className="flex items-center gap-3 mt-2">
-            <span className="text-xs font-bold text-white/90 bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full">
-              {allProducts.length} products
-            </span>
-            <span className={`text-xs font-bold px-3 py-1 rounded-full backdrop-blur-sm ${
-              collection.type === 'auto' ? 'bg-blue-500/60 text-white' : 'bg-white/20 text-white/90'
-            }`}>
-              {collection.type === 'auto' ? '⚡ Auto-updated' : '✋ Curated'}
-            </span>
-          </div>
         </div>
-      </div>
 
-      {/* Toolbar */}
-      <div className="flex items-center justify-between mb-4">
-        <p className="text-sm text-gray-500">
-          {filteredProducts.length === allProducts.length
-            ? `${allProducts.length} products`
-            : `Showing ${filteredProducts.length} of ${allProducts.length} products`}
-        </p>
-        <div className="flex items-center gap-2">
-          <ArrowUpDown size={14} className="text-gray-400" />
+        {/* Eye-catching Minimal Sort Dropdown */}
+        <div className="flex items-center gap-2 bg-white border border-gray-200 hover:border-gray-300 rounded-xl px-3 py-2 text-xs text-gray-700 shadow-xs transition-all self-start sm:self-auto cursor-pointer">
+          <ArrowUpDown size={13} className="text-emerald-600" />
+          <span className="text-gray-400 font-medium hidden sm:inline">Sort:</span>
           <select
             value={sort}
             onChange={(e) => { setSort(e.target.value as SortOption); setPage(1); }}
-            className="text-sm text-gray-700 bg-white border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:border-violet-300 cursor-pointer"
+            className="text-xs font-bold text-gray-800 bg-transparent focus:outline-none cursor-pointer pr-1"
           >
-            <option value="default">Collection Order</option>
+            <option value="default">Default Order</option>
             <option value="price_asc">Price: Low to High</option>
             <option value="price_desc">Price: High to Low</option>
-            <option value="rating">Highest Rated</option>
+            <option value="rating">Top Rated</option>
             <option value="newest">Newest First</option>
           </select>
         </div>
       </div>
 
-      {/* Content: Sidebar + Grid */}
-      <div className="flex gap-6">
-        {/* Sidebar */}
-        <aside className="hidden md:block w-56 flex-shrink-0">
-          <div className="sticky top-32 bg-white rounded-2xl border border-gray-100 p-4">
-            <Suspense fallback={<div className="animate-pulse h-40 bg-gray-50 rounded-lg" />}>
-              <TagFilter
-                onFilterChange={(tags) => { setSelectedTags(tags); setPage(1); }}
-                syncUrl={false}
-              />
-            </Suspense>
-          </div>
-        </aside>
-
-        {/* Product Grid */}
-        <div className="flex-1">
-          {paginatedProducts.length === 0 ? (
-            <div className="text-center py-16">
-              <Package className="mx-auto text-gray-200 mb-3" size={40} />
-              <p className="text-sm text-gray-500 font-medium">No products match your filters</p>
-              {selectedTags.length > 0 && (
-                <button
-                  onClick={() => setSelectedTags([])}
-                  className="mt-2 text-xs text-violet-600 hover:text-violet-800 font-medium"
-                >
-                  Clear all filters
-                </button>
-              )}
-            </div>
-          ) : (
-            <>
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-2">
-                {paginatedProducts.map((product: any) => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
-              </div>
-
-              {/* Pagination */}
-              {totalPages > 1 && (
-                <div className="flex items-center justify-center gap-2 mt-8">
-                  <button
-                    onClick={() => setPage(Math.max(1, page - 1))}
-                    disabled={page <= 1}
-                    className="px-3 py-1.5 text-sm rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-30 transition-colors"
-                  >
-                    Previous
-                  </button>
-                  <span className="text-sm text-gray-500">
-                    Page {page} of {totalPages}
-                  </span>
-                  <button
-                    onClick={() => setPage(Math.min(totalPages, page + 1))}
-                    disabled={page >= totalPages}
-                    className="px-3 py-1.5 text-sm rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-30 transition-colors"
-                  >
-                    Next
-                  </button>
-                </div>
-              )}
-            </>
-          )}
+      {/* Full-width Zepto-style Responsive Product Grid */}
+      {paginatedProducts.length === 0 ? (
+        <div className="text-center py-20 bg-white rounded-2xl border border-gray-100">
+          <Package className="mx-auto text-gray-200 mb-3" size={48} />
+          <p className="text-sm font-bold text-gray-700">No products in this collection</p>
+          <Link href="/" className="inline-block mt-3 text-xs font-bold text-emerald-600 hover:text-emerald-700">
+            Return to Home
+          </Link>
         </div>
-      </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 md:gap-5">
+            {paginatedProducts.map((product: any) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-center gap-2 mt-10">
+              <button
+                onClick={() => setPage(Math.max(1, page - 1))}
+                disabled={page <= 1}
+                className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-40 transition-colors cursor-pointer"
+              >
+                Previous
+              </button>
+              <span className="text-xs font-medium text-gray-500 px-2">
+                Page {page} of {totalPages}
+              </span>
+              <button
+                onClick={() => setPage(Math.min(totalPages, page + 1))}
+                disabled={page >= totalPages}
+                className="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-40 transition-colors cursor-pointer"
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }

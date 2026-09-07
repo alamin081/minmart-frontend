@@ -60,10 +60,14 @@ export function useDeleteImage(productId: number) {
   });
 }
 
-/** Helper to get image src URL */
+/** Helper to get image src URL — always uses the proxy endpoint so
+ *  private S3 buckets are served via pre-signed URL redirect */
 export function getProductImageSrc(image?: ProductImage | null): string {
   if (!image) return '';
-  if (image.image_url) return image.image_url;
+  // Prefer proxy endpoint: backend generates pre-signed URL for S3,
+  // internal route for DATABASE — works for all providers.
   if (image.id) return productImageApi.getImageUrl(image.id);
+  // Legacy fallback for images without an id
+  if (image.image_url) return image.image_url;
   return '';
 }

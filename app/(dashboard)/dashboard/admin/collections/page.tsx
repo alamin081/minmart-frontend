@@ -25,10 +25,20 @@ import { collectionApi } from '@/lib/api/collection.api';
 import type { CreateCollectionRequest, CollectionRules, Collection } from '@/lib/api/collection.api';
 import { useQueryClient } from '@tanstack/react-query';
 
+const API_BASE = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000/api/v1';
+
+/** Always use the backend proxy endpoint for collection images.
+ *  The proxy generates pre-signed URLs for S3 (private bucket) and
+ *  redirects to internal routes for DATABASE provider. */
+const getCollectionImageUrl = (colId: number) =>
+  `${API_BASE}/collections/${colId}/image/raw?v=${Date.now()}`;
+
+/** Legacy helper for blob previews (local file picks before upload) */
 const getImageUrl = (url: string | null | undefined) => {
   if (!url) return '';
-  if (url.startsWith('http') || url.startsWith('blob:')) return url;
-  // Build full URL for relative paths stored in DB
+  if (url.startsWith('blob:')) return url;
+  // All other URLs should go through proxy — this is only used as fallback
+  if (url.startsWith('http')) return url;
   const base = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1';
   if (url.startsWith('/api/v1')) return `http://localhost:3000${url}`;
   if (url.startsWith('/collections')) return `${base}${url}/raw?v=${Date.now()}`;
@@ -281,7 +291,7 @@ export default function AdminCollectionsPage() {
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-xl bg-gray-100 overflow-hidden flex-shrink-0 border border-gray-200">
                           {col.image_url ? (
-                            <img src={getImageUrl(col.image_url)} alt={col.name} className="w-full h-full object-cover" />
+                            <img src={getCollectionImageUrl(col.id)} alt={col.name} className="w-full h-full object-cover" />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center">
                               <LayoutGrid className="text-gray-300" size={16} />

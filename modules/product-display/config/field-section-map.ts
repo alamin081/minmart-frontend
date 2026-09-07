@@ -80,12 +80,12 @@ export const DEFAULT_SECTION_FIELDS: Record<SectionKey, readonly string[]> = {
 
 export const DEFAULT_SECTION_TITLES: Record<SectionKey, string> = {
   media: 'Media',
-  highlights: 'Product Highlights',
+  highlights: 'Product Details',
   pricing: 'Pricing',
   description: 'Description',
   specifications: 'Specifications',
   ingredients_usage: 'Ingredients & Usage',
-  compliance: 'Compliance & Legal',
+  compliance: 'Compliance',
   seller: 'Seller & Manufacturer',
   reviews: 'Ratings & Reviews',
   additional: 'Additional Information',

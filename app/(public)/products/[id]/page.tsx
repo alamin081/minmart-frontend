@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { productApi } from '@/lib/api/product.api';
@@ -15,6 +15,7 @@ import toast from 'react-hot-toast';
 import { CartToast } from '@/components/feedback/CartToast';
 import { APP_CONFIG } from '@/config/constants';
 import { ROUTES } from '@/config/routes';
+import { useCategoryBreadcrumb } from '@/hooks/useCategoryBreadcrumb';
 import { useProductDisplayConfig } from '@/modules/product-display/hooks';
 import { DynamicSectionRenderer } from '@/modules/product-display/components/storefront/DynamicSectionRenderer';
 
@@ -35,9 +36,29 @@ export default function ProductDetailPage() {
   const [quantity, setQuantity] = useState(1);
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
+  const [showStickyActions, setShowStickyActions] = useState(false);
+  const mainActionsRef = useRef<HTMLDivElement>(null);
+
+  const { data: categoryBreadcrumbs, isLoading: breadcrumbLoading } = useCategoryBreadcrumb(product?.category?.id);
 
   const addItem = useCartStore((s) => s.addItem);
   const { is_location_set, formatted_address, latitude, longitude, area, city, district, division } = useLocationStore();
+
+  useEffect(() => {
+    const handleScroll = () => {
+      if (!mainActionsRef.current) return;
+      const rect = mainActionsRef.current.getBoundingClientRect();
+      if (rect.top < 100) {
+        setShowStickyActions(true);
+      } else {
+        setShowStickyActions(false);
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   useEffect(() => {
     if (!id) return;
@@ -221,61 +242,215 @@ export default function ProductDetailPage() {
   const imageUrl = getProductImageSrc(currentImage);
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Breadcrumb */}
-      <div className="bg-white border-b border-gray-100">
-        <div className="max-w-7xl mx-auto px-4 py-3">
-          <nav className="flex items-center gap-2 text-sm text-gray-500">
-            <Link href="/" className="hover:text-emerald-600">Home</Link>
-            <ChevronRight size={14} />
-            <Link href="/products" className="hover:text-emerald-600">Products</Link>
-            {product.category && (
-              <>
-                <ChevronRight size={14} />
-                <Link href={`/products?category_id=${product.category.id}`} className="hover:text-emerald-600">{product.category.name}</Link>
-              </>
-            )}
-            <ChevronRight size={14} />
-            <span className="text-gray-800 font-medium truncate max-w-[200px]">{product.name}</span>
+    <div className="min-h-screen bg-gray-50/50">
+      {/* Fixed/Sticky Breadcrumb Trail (100% Seamless, No Divider Lines) */}
+      <div 
+        className="sticky top-[94px] md:top-[112px] z-30 bg-white/95 backdrop-blur-md transition-all"
+        style={{ position: 'sticky', top: '112px' }}
+      >
+        <div className="max-w-7xl mx-auto px-4 py-2">
+          <nav className="flex items-center gap-1.5 text-xs text-gray-500 flex-wrap">
+            <Link href="/" className="hover:text-emerald-600 transition-colors font-medium">Home</Link>
+            {categoryBreadcrumbs && categoryBreadcrumbs.length > 0 ? (
+              categoryBreadcrumbs
+                .filter((cat) => cat.name?.toLowerCase() !== 'home')
+                .map((cat, idx, arr) => {
+                  const isRoot = idx === 0;
+                  const rootSlug = arr[0].slug;
+                  const href = isRoot
+                    ? `/categories/${cat.slug}`
+                    : `/categories/${rootSlug}?sub=${cat.id}`;
+
+                  return (
+                    <span key={cat.id} className="flex items-center gap-1.5">
+                      <ChevronRight size={12} className="text-gray-300" />
+                      <Link
+                        href={href}
+                        className="hover:text-emerald-600 transition-colors"
+                      >
+                        {cat.name}
+                      </Link>
+                    </span>
+                  );
+                })
+            ) : product.category && product.category.name?.toLowerCase() !== 'home' ? (
+              <span className="flex items-center gap-1.5">
+                <ChevronRight size={12} className="text-gray-300" />
+                <Link
+                  href={`/categories/${product.category.slug || product.category.id}`}
+                  className="hover:text-emerald-600 transition-colors"
+                >
+                  {product.category.name}
+                </Link>
+              </span>
+            ) : null}
+            <ChevronRight size={12} className="text-gray-300" />
+            <span className="text-gray-800 font-semibold truncate max-w-[240px]">{product.name}</span>
           </nav>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 py-10">
-        <div className="flex flex-col lg:flex-row gap-10">
-          {/* Image Gallery */}
-          <div className="lg:w-1/2">
-            <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm">
-              <div className="aspect-square flex items-center justify-center bg-gray-50">
+      <div className="max-w-7xl mx-auto px-4 py-4 pb-24">
+        <div className="flex flex-col md:flex-row gap-8 md:items-start items-start">
+
+          {/* ═══ LEFT COLUMN — Sticky Image Gallery with Animated Buy Box on scroll ═══ */}
+          <div 
+            className="w-full md:w-[46%] lg:w-[48%] md:sticky z-10 transition-all duration-300"
+            style={{ position: 'sticky', top: '156px' }}
+          >
+            {/* Image Gallery — Exactly matching reference UI */}
+            <div className="flex flex-col-reverse lg:flex-row gap-4 items-start w-full">
+              {/* Vertical Thumbnails — Left column on desktop */}
+              {images.length > 1 && (
+                <div className="flex lg:flex-col gap-3 overflow-x-auto lg:overflow-x-visible lg:overflow-y-auto lg:max-h-[480px] pb-2 lg:pb-0 scrollbar-thin flex-shrink-0">
+                  {images.map((img, i) => (
+                    <button 
+                      key={img.id} 
+                      onClick={() => setSelectedImageIdx(i)}
+                      className={`w-14 h-16 rounded-2xl overflow-hidden flex-shrink-0 transition-all duration-200 bg-white p-1 flex items-center justify-center cursor-pointer
+                        ${i === selectedImageIdx 
+                          ? 'border-2 border-black shadow-sm' 
+                          : 'border border-gray-200 hover:border-gray-300 opacity-70 hover:opacity-100'}`}
+                    >
+                      <img 
+                        src={getProductImageSrc(img)} 
+                        alt="" 
+                        className="max-h-full max-w-full object-contain mix-blend-multiply"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Main Image Card — Big, clean, perfectly aligned product */}
+              <div className="flex-1 w-full bg-white rounded-[28px] border border-gray-200/70 shadow-sm flex items-center justify-center h-[380px] sm:h-[440px] lg:h-[480px] p-4 sm:p-6 lg:p-8 relative overflow-hidden">
                 {imageUrl ? (
-                  <img src={imageUrl} alt={product.name} className="w-full h-full object-cover" />
+                  <img 
+                    src={imageUrl} 
+                    alt={product.name} 
+                    className="w-full h-full object-contain mix-blend-multiply transition-all duration-300 select-none" 
+                  />
                 ) : (
                   <div className="text-8xl text-gray-200">📦</div>
                 )}
+
+                {/* Next Image Arrow Button (as seen in reference) */}
+                {images.length > 1 && (
+                  <button
+                    onClick={() => setSelectedImageIdx((prev) => (prev < images.length - 1 ? prev + 1 : 0))}
+                    className="absolute bottom-4 right-4 w-9 h-9 rounded-full bg-white/95 backdrop-blur-sm border border-gray-200 shadow-md hover:bg-gray-50 hover:shadow-lg transition-all flex items-center justify-center text-gray-600 hover:text-gray-900 cursor-pointer"
+                    title="Next image"
+                  >
+                    <ChevronRight size={18} />
+                  </button>
+                )}
               </div>
             </div>
-            {/* Thumbnails */}
-            {images.length > 1 && (
-              <div className="flex gap-3 mt-4 overflow-x-auto pb-2">
-                {images.map((img, i) => (
+
+            {/* Animated Sticky Action Box under picture — ultra-smooth business standard slide & fade */}
+            <div
+              className={`hidden lg:block overflow-hidden transition-all duration-500 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] ${
+                showStickyActions
+                  ? 'max-h-[260px] opacity-100 translate-y-0 scale-100 blur-0 mt-3'
+                  : 'max-h-0 opacity-0 -translate-y-3 scale-[0.98] blur-[2px] pointer-events-none mt-0'
+              }`}
+            >
+              <div className="p-3.5 bg-white/95 backdrop-blur-md rounded-2xl border border-gray-100 shadow-xl ring-1 ring-black/5 transition-all duration-300">
+                {/* Mini context bar: Price + Variant / Title + Quantity */}
+                <div className="flex items-center justify-between pb-2.5 border-b border-gray-100 mb-2.5">
+                  <div className="flex flex-col min-w-0 pr-2">
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="text-base font-extrabold text-emerald-600">
+                        ৳{Number(effectivePrice * quantity).toLocaleString()}
+                      </span>
+                      {quantity > 1 && (
+                        <span className="text-[11px] text-gray-400">
+                          (৳{Number(effectivePrice).toLocaleString()}/ea)
+                        </span>
+                      )}
+                      {discount > 0 && (
+                        <span className="text-[10px] font-bold text-red-500 bg-red-50 px-1.5 py-0.5 rounded-full">
+                          {discount}% OFF
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-xs text-gray-500 font-medium truncate max-w-[180px]">
+                      {activeVariant?.name || activeVariant?.unit ? `${activeVariant.quantity || ''} ${activeVariant.unit || ''}` : product.name}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 flex-shrink-0">
+                    {/* Compact Quantity Stepper */}
+                    <div className="flex items-center bg-gray-100 rounded-lg p-0.5 shadow-inner">
+                      <button 
+                        onClick={() => setQuantity(Math.max(1, quantity - 1))} 
+                        className="w-6 h-6 flex items-center justify-center rounded-md text-gray-600 hover:bg-white hover:text-gray-900 active:scale-95 transition-all cursor-pointer"
+                        title="Decrease quantity"
+                      >
+                        <Minus size={11} />
+                      </button>
+                      <span className="w-6 text-center text-xs font-bold text-gray-800 select-none">{quantity}</span>
+                      <button 
+                        onClick={() => setQuantity(Math.min(available, quantity + 1))} 
+                        className="w-6 h-6 flex items-center justify-center rounded-md text-gray-600 hover:bg-white hover:text-gray-900 active:scale-95 transition-all cursor-pointer"
+                        title="Increase quantity"
+                      >
+                        <Plus size={11} />
+                      </button>
+                    </div>
+
+                    {/* Wishlist & Share */}
+                    <button className="w-7 h-7 rounded-lg border border-gray-200 flex items-center justify-center text-gray-400 hover:border-rose-300 hover:text-rose-500 hover:bg-rose-50/50 transition-all cursor-pointer" title="Add to Wishlist">
+                      <Heart size={13} />
+                    </button>
+                    <button className="w-7 h-7 rounded-lg border border-gray-200 flex items-center justify-center text-gray-400 hover:border-blue-300 hover:text-blue-500 hover:bg-blue-50/50 transition-all cursor-pointer" title="Share Product">
+                      <Share2 size={13} />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Action Buttons Grid */}
+                <div className="grid grid-cols-2 gap-2">
                   <button 
-                    key={img.id} 
-                    onClick={() => setSelectedImageIdx(i)}
-                    className={`w-20 h-20 rounded-xl border-2 overflow-hidden flex-shrink-0 transition-all
-                      ${i === selectedImageIdx ? 'border-emerald-500 ring-2 ring-emerald-100' : 'border-gray-100 hover:border-gray-300'}`}
+                    onClick={handleAddToCart}
+                    disabled={stock === 'OUT_OF_STOCK'}
+                    className="flex items-center justify-center gap-1.5 h-9 bg-[#FF8A00] hover:bg-[#e07a00] active:scale-[0.98] text-white rounded-xl font-bold text-xs transition-all duration-150 cursor-pointer disabled:bg-gray-300 disabled:cursor-not-allowed shadow-sm hover:shadow-orange-200"
                   >
-                    <img 
-                      src={getProductImageSrc(img)} 
-                      alt="" 
-                      className="w-full h-full object-cover"
-                    />
+                    <ShoppingBag size={14} className="stroke-[2.5]" />
+                    ADD TO CART
                   </button>
-                ))}
+
+                  <button 
+                    onClick={handleBuyNow}
+                    disabled={stock === 'OUT_OF_STOCK'}
+                    className="flex items-center justify-center gap-1.5 h-9 bg-[#0B1E1C] hover:bg-[#163330] active:scale-[0.98] text-white rounded-xl font-bold text-xs transition-all duration-150 cursor-pointer disabled:bg-gray-300 disabled:cursor-not-allowed shadow-sm hover:shadow-emerald-950/20"
+                  >
+                    <ShoppingBag size={14} className="stroke-[2.5]" />
+                    BUY NOW
+                  </button>
+
+                  <button 
+                    onClick={handleWhatsAppOrder}
+                    disabled={stock === 'OUT_OF_STOCK'}
+                    className="flex items-center justify-center gap-1.5 h-9 bg-[#25D366] hover:bg-[#20ba5a] active:scale-[0.98] text-white rounded-xl font-bold text-xs transition-all duration-150 cursor-pointer disabled:bg-gray-300 disabled:cursor-not-allowed shadow-sm hover:shadow-green-200"
+                  >
+                    <WhatsAppIcon />
+                    WhatsApp
+                  </button>
+
+                  <button 
+                    onClick={handleCallOrder}
+                    className="flex items-center justify-center gap-1.5 h-9 bg-[#1A365D] hover:bg-[#102a50] active:scale-[0.98] text-white rounded-xl font-bold text-xs transition-all duration-150 cursor-pointer shadow-sm hover:shadow-blue-900/20"
+                  >
+                    <Phone size={14} className="stroke-[2.5]" />
+                    Call Order
+                  </button>
+                </div>
               </div>
-            )}
+            </div>
           </div>
 
-          {/* Product Info */}
+          {/* ═══ RIGHT COLUMN — Scrollable Product Info ═══ */}
           <div className="lg:w-1/2">
             {/* Brand + Category */}
             <div className="flex items-center gap-3 mb-3">
@@ -283,7 +458,16 @@ export default function ProductDetailPage() {
                 <span className="text-xs font-semibold text-violet-600 bg-violet-50 px-2.5 py-1 rounded-full">{product.brand.name}</span>
               )}
               {product.category && (
-                <span className="text-xs font-medium text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">{product.category.name}</span>
+                <Link
+                  href={
+                    categoryBreadcrumbs && categoryBreadcrumbs.filter(c => c.name?.toLowerCase() !== 'home').length > 1
+                      ? `/categories/${categoryBreadcrumbs.filter(c => c.name?.toLowerCase() !== 'home')[0]?.slug}?sub=${product.category.id}`
+                      : `/categories/${product.category.slug || product.category.id}`
+                  }
+                  className="text-xs font-medium text-emerald-600 bg-emerald-50 hover:bg-emerald-100 hover:text-emerald-700 px-2.5 py-1 rounded-full transition-colors cursor-pointer"
+                >
+                  {product.category.name}
+                </Link>
               )}
             </div>
 
@@ -355,72 +539,74 @@ export default function ProductDetailPage() {
               </span>
             </div>
 
+            {/* ═══ Main Quantity Selector & 2x2 Order Action Buttons ═══ */}
+            <div ref={mainActionsRef} className="mt-8">
+              {/* Quantity Selector + Share & Wishlist */}
+              <div className="flex items-center justify-between border-t border-b border-gray-100 py-4">
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-semibold text-gray-500">Quantity:</span>
+                  <div className="flex items-center bg-gray-100 rounded-xl overflow-hidden">
+                    <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="w-10 h-10 flex items-center justify-center hover:bg-gray-200 transition-colors">
+                      <Minus size={14} />
+                    </button>
+                    <span className="w-10 text-center text-sm font-semibold">{quantity}</span>
+                    <button onClick={() => setQuantity(Math.min(available, quantity + 1))} className="w-10 h-10 flex items-center justify-center hover:bg-gray-200 transition-colors">
+                      <Plus size={14} />
+                    </button>
+                  </div>
+                </div>
 
-            {/* Quantity Selector + Share & Wishlist in a neat row */}
-            <div className="mt-8 flex items-center justify-between border-t border-b border-gray-100 py-4">
-              <div className="flex items-center gap-3">
-                <span className="text-sm font-semibold text-gray-500">Quantity:</span>
-                <div className="flex items-center bg-gray-100 rounded-xl overflow-hidden">
-                  <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="w-10 h-10 flex items-center justify-center hover:bg-gray-200 transition-colors">
-                    <Minus size={14} />
+                <div className="flex items-center gap-2">
+                  <button className="w-10 h-10 rounded-xl border border-gray-200 flex items-center justify-center text-gray-400 hover:border-rose-300 hover:text-rose-500 transition-colors cursor-pointer" title="Add to Wishlist">
+                    <Heart size={16} />
                   </button>
-                  <span className="w-10 text-center text-sm font-semibold">{quantity}</span>
-                  <button onClick={() => setQuantity(Math.min(available, quantity + 1))} className="w-10 h-10 flex items-center justify-center hover:bg-gray-200 transition-colors">
-                    <Plus size={14} />
+                  <button className="w-10 h-10 rounded-xl border border-gray-200 flex items-center justify-center text-gray-400 hover:border-blue-300 hover:text-blue-500 transition-colors cursor-pointer" title="Share Product">
+                    <Share2 size={16} />
                   </button>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                <button className="w-10 h-10 rounded-xl border border-gray-200 flex items-center justify-center text-gray-400 hover:border-rose-300 hover:text-rose-500 transition-colors cursor-pointer" title="Add to Wishlist">
-                  <Heart size={16} />
+              {/* 2x2 Grid of Order Options */}
+              <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                {/* Add to Cart (Orange) */}
+                <button 
+                  onClick={handleAddToCart}
+                  disabled={stock === 'OUT_OF_STOCK'}
+                  className="flex items-center justify-center gap-2.5 h-12 bg-[#FF8A00] hover:bg-[#e07a00] active:scale-[0.98] text-white rounded-xl font-bold text-sm transition-all cursor-pointer disabled:bg-gray-300 disabled:cursor-not-allowed shadow-sm"
+                >
+                  <ShoppingBag size={18} className="stroke-[2.5]" />
+                  ADD TO CART
                 </button>
-                <button className="w-10 h-10 rounded-xl border border-gray-200 flex items-center justify-center text-gray-400 hover:border-blue-300 hover:text-blue-500 transition-colors cursor-pointer" title="Share Product">
-                  <Share2 size={16} />
+
+                {/* Buy Now (Dark Steel / Black) */}
+                <button 
+                  onClick={handleBuyNow}
+                  disabled={stock === 'OUT_OF_STOCK'}
+                  className="flex items-center justify-center gap-2.5 h-12 bg-[#0B1E1C] hover:bg-[#163330] active:scale-[0.98] text-white rounded-xl font-bold text-sm transition-all cursor-pointer disabled:bg-gray-300 disabled:cursor-not-allowed shadow-sm"
+                >
+                  <ShoppingBag size={18} className="stroke-[2.5]" />
+                  BUY NOW
+                </button>
+
+                {/* Order On WhatsApp (Green) */}
+                <button 
+                  onClick={handleWhatsAppOrder}
+                  disabled={stock === 'OUT_OF_STOCK'}
+                  className="flex items-center justify-center gap-2.5 h-12 bg-[#25D366] hover:bg-[#20ba5a] active:scale-[0.98] text-white rounded-xl font-bold text-sm transition-all cursor-pointer disabled:bg-gray-300 disabled:cursor-not-allowed shadow-sm"
+                >
+                  <WhatsAppIcon />
+                  Order On WhatsApp
+                </button>
+
+                {/* Call For Order (Blue) */}
+                <button 
+                  onClick={handleCallOrder}
+                  className="flex items-center justify-center gap-2.5 h-12 bg-[#1A365D] hover:bg-[#102a50] active:scale-[0.98] text-white rounded-xl font-bold text-sm transition-all cursor-pointer shadow-sm"
+                >
+                  <Phone size={18} className="stroke-[2.5]" />
+                  Call For Order
                 </button>
               </div>
-            </div>
-
-            {/* 2x2 Grid of Order Options */}
-            <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              {/* Add to Cart (Orange) */}
-              <button 
-                onClick={handleAddToCart}
-                disabled={stock === 'OUT_OF_STOCK'}
-                className="flex items-center justify-center gap-2.5 h-12 bg-[#FF8A00] hover:bg-[#e07a00] active:scale-[0.98] text-white rounded-xl font-bold text-sm transition-all cursor-pointer disabled:bg-gray-300 disabled:cursor-not-allowed shadow-sm"
-              >
-                <ShoppingBag size={18} className="stroke-[2.5]" />
-                ADD TO CART
-              </button>
-
-              {/* Buy Now (Dark Steel / Black) */}
-              <button 
-                onClick={handleBuyNow}
-                disabled={stock === 'OUT_OF_STOCK'}
-                className="flex items-center justify-center gap-2.5 h-12 bg-[#0B1E1C] hover:bg-[#163330] active:scale-[0.98] text-white rounded-xl font-bold text-sm transition-all cursor-pointer disabled:bg-gray-300 disabled:cursor-not-allowed shadow-sm"
-              >
-                <ShoppingBag size={18} className="stroke-[2.5]" />
-                BUY NOW
-              </button>
-
-              {/* Order On WhatsApp (Green) */}
-              <button 
-                onClick={handleWhatsAppOrder}
-                disabled={stock === 'OUT_OF_STOCK'}
-                className="flex items-center justify-center gap-2.5 h-12 bg-[#25D366] hover:bg-[#20ba5a] active:scale-[0.98] text-white rounded-xl font-bold text-sm transition-all cursor-pointer disabled:bg-gray-300 disabled:cursor-not-allowed shadow-sm"
-              >
-                <WhatsAppIcon />
-                Order On WhatsApp
-              </button>
-
-              {/* Call For Order (Blue) */}
-              <button 
-                onClick={handleCallOrder}
-                className="flex items-center justify-center gap-2.5 h-12 bg-[#1A365D] hover:bg-[#102a50] active:scale-[0.98] text-white rounded-xl font-bold text-sm transition-all cursor-pointer shadow-sm"
-              >
-                <Phone size={18} className="stroke-[2.5]" />
-                Call For Order
-              </button>
             </div>
 
             {/* Trust Badges */}

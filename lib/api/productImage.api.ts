@@ -4,6 +4,12 @@
 import apiClient from './client';
 
 export const productImageApi = {
+  /** Direct URL for <img src> — bypasses Next.js proxy so 302→S3 works */
+  getImageUrl(imageId: number): string {
+    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000/api/v1';
+    return `${backendUrl}/product-images/file/${imageId}`;
+  },
+
   async getByProduct(productId: number) {
     const res = await apiClient.get(`/product-images/${productId}`);
     return res.data.data || res.data;

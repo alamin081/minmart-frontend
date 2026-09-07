@@ -205,7 +205,7 @@ export function CollectionProductManager({
                     <div className="w-8 h-8 rounded-lg bg-gray-100 overflow-hidden flex-shrink-0">
                       {product.images?.[0] ? (
                         <img
-                          src={product.images[0].image_url ? product.images[0].image_url : `${process.env.NEXT_PUBLIC_API_URL || '/api/v1'}/product-images/file/${product.images[0].id}`}
+                          src={`${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000/api/v1'}/product-images/file/${product.images[0].id}`}
                           alt={product.name}
                           className="w-full h-full object-cover"
                         />
@@ -273,7 +273,7 @@ export function CollectionProductManager({
                     <div className="w-9 h-9 rounded-lg bg-gray-100 overflow-hidden flex-shrink-0">
                       {product?.images?.[0] ? (
                         <img
-                          src={product.images[0].image_url ? product.images[0].image_url : `${process.env.NEXT_PUBLIC_API_URL || '/api/v1'}/product-images/file/${product.images[0].id}`}
+                          src={`${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000/api/v1'}/product-images/file/${product.images[0].id}`}
                           alt={product.name}
                           className="w-full h-full object-cover"
                         />

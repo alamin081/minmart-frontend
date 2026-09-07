@@ -130,8 +130,7 @@ export default function AdminBannersPage() {
 
   const resolveImageUrl = (banner: PromoBanner) => {
     if (!banner.image_url) return null;
-    if (banner.image_url.startsWith('http')) return banner.image_url;
-    return `${env.API_BASE_URL.replace('/api/v1', '')}${banner.image_url}`;
+    return `${env.BACKEND_DIRECT_URL}/promo-banners/${banner.id}/raw`;
   };
 
   // ─── Render ───────────────────────────────────────────────

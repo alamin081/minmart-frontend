@@ -7,8 +7,7 @@ import type { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.
  */
 export function resolveImageUrl(banner: PromoBanner): string | null {
   if (!banner.image_url) return null;
-  if (banner.image_url.startsWith('http')) return banner.image_url;
-  return `${env.API_BASE_URL.replace('/api/v1', '')}${banner.image_url}`;
+  return `${env.BACKEND_DIRECT_URL}/promo-banners/${banner.id}/raw`;
 }
 
 /**

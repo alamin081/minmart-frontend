@@ -5,8 +5,12 @@
  */
 
 export const env = {
-  // API
+  // API (may be relative like '/api/v1' when using Next.js rewrites proxy)
   API_BASE_URL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1',
+
+  // Direct backend URL — bypasses Next.js proxy for image serving (302 redirects).
+  // The proxy intercepts redirects; image <img src> must hit the backend directly.
+  BACKEND_DIRECT_URL: process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000/api/v1',
   
   // Socket
   SOCKET_URL: process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:3000',

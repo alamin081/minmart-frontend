@@ -60,7 +60,7 @@ export default function StorageSettingsPage() {
     bucket: '',
     access_key: '',
     secret_key: '',
-    force_path_style: true,
+    force_path_style: false,
   });
 
   const selectedOption = PROVIDER_OPTIONS.find(p => p.value === formData.provider);
@@ -69,7 +69,7 @@ export default function StorageSettingsPage() {
   const resetForm = () => {
     setFormData({
       provider: 'DATABASE', endpoint: '', region: '', bucket: '',
-      access_key: '', secret_key: '', force_path_style: true,
+      access_key: '', secret_key: '', force_path_style: false,
     });
     setShowAddForm(false);
   };
@@ -129,7 +129,10 @@ export default function StorageSettingsPage() {
               <select
                 id="provider-type-select"
                 value={formData.provider}
-                onChange={e => setFormData(s => ({ ...s, provider: e.target.value }))}
+                onChange={e => {
+                  const p = e.target.value;
+                  setFormData(s => ({ ...s, provider: p, force_path_style: p === 'MINIO' }));
+                }}
                 className={inputCls}
               >
                 {PROVIDER_OPTIONS.map(p => (

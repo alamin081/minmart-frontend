@@ -58,9 +58,8 @@ export function BannerFormModal({ banner, onClose }: Props) {
 
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(() => {
-    if (banner?.image_url) {
-      if (banner.image_url.startsWith('http')) return banner.image_url;
-      return `${env.API_BASE_URL.replace('/api/v1', '')}${banner.image_url}`;
+    if (banner?.image_url && banner?.id) {
+      return `${env.BACKEND_DIRECT_URL}/promo-banners/${banner.id}/raw`;
     }
     return null;
   });

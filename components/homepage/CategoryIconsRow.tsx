@@ -24,16 +24,18 @@ function flattenCategories(nodes: Category[]): Category[] {
   return result;
 }
 
+const API_BASE = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000/api/v1';
+
 function getCategoryImage(cat: Category): string | null {
   if (cat.images && Array.isArray(cat.images)) {
     const thumb = cat.images.find(
-      (img: any) => img.imageType === 'thumbnail' && img.imageUrl,
+      (img: any) => img.imageType === 'thumbnail' && (img.id || img.imageUrl),
     );
-    if (thumb) return thumb.imageUrl;
+    if (thumb) return thumb.id ? `${API_BASE}/categories/${cat.id}/images/${thumb.id}/raw` : thumb.imageUrl;
     const icon = cat.images.find(
-      (img: any) => img.imageType === 'icon' && img.imageUrl,
+      (img: any) => img.imageType === 'icon' && (img.id || img.imageUrl),
     );
-    if (icon) return icon.imageUrl;
+    if (icon) return icon.id ? `${API_BASE}/categories/${cat.id}/images/${icon.id}/raw` : icon.imageUrl;
   }
   if (cat.image_url) return cat.image_url;
   return null;
