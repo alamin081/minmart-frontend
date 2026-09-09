@@ -6,7 +6,7 @@
 
 import { useState, useCallback } from 'react';
 import Link from 'next/link';
-import { Plus, Package, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Plus, Package, ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
 import { useProducts, useDeleteProduct, useRestoreProduct, useBulkProductAction } from '@/modules/catalog/hooks';
 import { ProductTable } from '@/modules/catalog/components/ProductList/ProductTable';
 import { ProductFilters } from '@/modules/catalog/components/ProductList/ProductFilters';
@@ -91,12 +91,20 @@ export default function AdminProductsPage() {
             {total} products · Prices from variants only
           </p>
         </div>
-        <Link
-          href="/dashboard/admin/products/new"
-          className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-violet-600 to-violet-500 text-white rounded-xl text-sm font-bold hover:from-violet-700 hover:to-violet-600 transition-all shadow-lg shadow-violet-200"
-        >
-          <Plus size={18} /> New Product
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link
+            href="/dashboard/admin/products/trash"
+            className="flex items-center gap-2 px-4 py-2.5 border border-gray-200 text-gray-600 rounded-xl text-sm font-semibold hover:bg-gray-50 transition-all"
+          >
+            <Trash2 size={16} /> Trash
+          </Link>
+          <Link
+            href="/dashboard/admin/products/new"
+            className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-violet-600 to-violet-500 text-white rounded-xl text-sm font-bold hover:from-violet-700 hover:to-violet-600 transition-all shadow-lg shadow-violet-200"
+          >
+            <Plus size={18} /> New Product
+          </Link>
+        </div>
       </div>
 
       {/* Filters */}

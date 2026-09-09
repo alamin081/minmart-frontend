@@ -425,6 +425,7 @@ export interface ProductFilterQuery extends PaginationQuery {
   is_featured?: string;
   status?: string;
   tags?: string;
+  include_deleted?: boolean;
 }
 
 export interface BulkActionRequest {

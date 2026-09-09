@@ -40,5 +40,11 @@ export const productApi = {
     const res = await apiClient.post('/products/bulk', data);
     return res.data.data || res.data;
   },
+
+  async getTrashed(params?: ProductFilterQuery) {
+    const res = await apiClient.get('/products/trash', { params });
+    const d = res.data;
+    return { data: d.data || d, meta: d.meta };
+  },
 };
 

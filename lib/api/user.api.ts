@@ -35,4 +35,9 @@ export const userApi = {
     const res = await apiClient.patch(`/users/${id}/role`, data);
     return res.data.data || res.data;
   },
+
+  async anonymizeUser(id: number) {
+    const res = await apiClient.delete(`/users/${id}/anonymize`);
+    return res.data.data || res.data;
+  },
 };

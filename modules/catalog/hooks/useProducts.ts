@@ -133,3 +133,30 @@ export function useBulkProductAction() {
   });
 }
 
+// ─── Trash (Soft-Deleted Products) ─────────────────────────────
+
+const TRASHED_PRODUCTS_KEY = ['products', 'trashed'] as const;
+
+export function useTrashedProducts(filters?: ProductFilterQuery) {
+  return useQuery({
+    queryKey: [...TRASHED_PRODUCTS_KEY, filters],
+    queryFn: () => productApi.getTrashed(filters),
+    staleTime: 30_000,
+  });
+}
+
+export function useRestoreFromTrash() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => productApi.restore(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: TRASHED_PRODUCTS_KEY });
+      qc.invalidateQueries({ queryKey: PRODUCTS_KEY });
+      toast.success('Product restored successfully');
+    },
+    onError: (err: any) => {
+      const message = getProductErrorMessage(err, 'Failed to restore product');
+      toast.error(message, { duration: 6000 });
+    },
+  });
+}

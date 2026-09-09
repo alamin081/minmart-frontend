@@ -28,6 +28,7 @@ export default function UsersPage() {
 
   const [roleDialog, setRoleDialog] = useState<{ user: User; role: UserRole } | null>(null);
   const [statusDialog, setStatusDialog] = useState<{ user: User; status: AccountStatus } | null>(null);
+  const [anonymizeDialog, setAnonymizeDialog] = useState<User | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
 
   const loadUsers = useCallback(async () => {
@@ -66,6 +67,18 @@ export default function UsersPage() {
     finally { setActionLoading(false); }
   };
 
+  const handleAnonymize = async () => {
+    if (!anonymizeDialog) return;
+    setActionLoading(true);
+    try {
+      await userApi.anonymizeUser(anonymizeDialog.id);
+      showToast.success('User anonymized successfully');
+      setAnonymizeDialog(null);
+      loadUsers();
+    } catch (e) { showToast.error(getApiErrorMessage(e)); }
+    finally { setActionLoading(false); }
+  };
+
   const roles: UserRole[] = ['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'DELIVERY_AGENT', 'USER'];
   const statuses: AccountStatus[] = ['ACTIVE', 'INACTIVE', 'SUSPENDED'];
 
@@ -95,6 +108,21 @@ export default function UsersPage() {
     {
       key: 'created_at', label: 'Joined',
       render: (u: User) => new Date(u.created_at).toLocaleDateString(),
+    },
+    {
+      key: 'actions', label: 'Actions',
+      render: (u: User) => (
+        u.email !== null ? (
+          <button
+            onClick={() => setAnonymizeDialog(u)}
+            className="text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg transition-colors"
+          >
+            Anonymize
+          </button>
+        ) : (
+          <span className="text-xs text-gray-400 italic">Anonymized</span>
+        )
+      ),
     },
   ];
 
@@ -128,6 +156,11 @@ export default function UsersPage() {
         message={`Change ${statusDialog?.user.full_name || 'user'}'s status to ${statusDialog?.status}?`}
         confirmText="Change Status" variant={statusDialog?.status === 'SUSPENDED' ? 'danger' : 'warning'}
         loading={actionLoading} onConfirm={handleStatusChange} onCancel={() => setStatusDialog(null)} />
+
+      <ConfirmDialog open={!!anonymizeDialog} title="⚠️ Anonymize User — Irreversible"
+        message={`This will permanently erase all personal data for "${anonymizeDialog?.full_name || 'this user'}" (email, phone, name, avatar). This action CANNOT be undone. Orders and reviews will remain for audit purposes but will show "Deleted User".`}
+        confirmText="Anonymize Forever" variant="danger"
+        loading={actionLoading} onConfirm={handleAnonymize} onCancel={() => setAnonymizeDialog(null)} />
     </div>
   );
 }
