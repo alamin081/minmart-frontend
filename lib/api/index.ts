@@ -22,4 +22,5 @@ export { tagApi } from './tag.api';
 export { collectionApi } from './collection.api';
 export { locationApi } from './location.api';
 export { segmentApi } from './segment.api';
+export { sessionApi } from './session.api';
 

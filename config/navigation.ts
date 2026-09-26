@@ -38,6 +38,7 @@ const SUPER_ADMIN_NAV: NavGroup[] = [
     title: 'People',
     items: [
       { href: '/dashboard/super-admin/users', label: 'Users', icon: '👥' },
+      { href: '/dashboard/super-admin/sessions', label: 'Sessions', icon: '🔐' },
     ],
   },
   {
