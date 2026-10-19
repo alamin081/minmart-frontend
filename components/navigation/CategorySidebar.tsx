@@ -12,8 +12,9 @@
 import { useState, useMemo } from 'react';
 import { Filter, X } from 'lucide-react';
 import type { Category } from '@/types/product.types';
+import { env } from '@/config/env';
 
-const API_BASE = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000/api/v1';
+const API_BASE = env.BACKEND_DIRECT_URL;
 
 interface CategorySidebarProps {
   /** The L1 root category (from URL slug) */

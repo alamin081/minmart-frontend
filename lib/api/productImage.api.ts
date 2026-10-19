@@ -2,12 +2,12 @@
  * Product Images API — Upload, list, delete, reorder
  */
 import apiClient from './client';
+import { env } from '@/config/env';
 
 export const productImageApi = {
-  /** Direct URL for <img src> — bypasses Next.js proxy so 302→S3 works */
+  /** Direct URL for <img src> — proxied via Next.js rewrite */
   getImageUrl(imageId: number): string {
-    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000/api/v1';
-    return `${backendUrl}/product-images/file/${imageId}`;
+    return `${env.BACKEND_DIRECT_URL}/product-images/file/${imageId}`;
   },
 
   async getByProduct(productId: number) {

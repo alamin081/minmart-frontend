@@ -11,6 +11,7 @@ import { productApi } from '@/lib/api/product.api';
 import { collectionApi } from '@/lib/api/collection.api';
 import { categoryApi } from '@/lib/api/category.api';
 import { useDebounce } from '@/hooks/use-debounce';
+import { env } from '@/config/env';
 
 interface CollectionProductManagerProps {
   collectionId: number;
@@ -205,7 +206,7 @@ export function CollectionProductManager({
                     <div className="w-8 h-8 rounded-lg bg-gray-100 overflow-hidden flex-shrink-0">
                       {product.images?.[0] ? (
                         <img
-                          src={`${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000/api/v1'}/product-images/file/${product.images[0].id}`}
+                          src={`${env.BACKEND_DIRECT_URL}/product-images/file/${product.images[0].id}`}
                           alt={product.name}
                           className="w-full h-full object-cover"
                         />
@@ -273,7 +274,7 @@ export function CollectionProductManager({
                     <div className="w-9 h-9 rounded-lg bg-gray-100 overflow-hidden flex-shrink-0">
                       {product?.images?.[0] ? (
                         <img
-                          src={`${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000/api/v1'}/product-images/file/${product.images[0].id}`}
+                          src={`${env.BACKEND_DIRECT_URL}/product-images/file/${product.images[0].id}`}
                           alt={product.name}
                           className="w-full h-full object-cover"
                         />

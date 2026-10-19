@@ -14,8 +14,9 @@ import {
 import { VariantDisplay } from '@/components/shared/VariantDisplay';
 import { TagBadgeList } from '@/components/shared/TagBadge';
 import { formatVariantUnit, type Product } from '@/types/product.types';
+import { env } from '@/config/env';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+const API_URL = env.BACKEND_DIRECT_URL;
 
 interface ProductTableProps {
   products: Product[];

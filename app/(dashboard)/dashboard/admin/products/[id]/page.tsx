@@ -27,8 +27,9 @@ import {
   type Product, type ProductVariant,
 } from '@/types/product.types';
 import { useProductDisplayConfig } from '@/modules/product-display/hooks';
+import { env } from '@/config/env';
 
-const API_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000/api/v1';
+const API_URL = env.BACKEND_DIRECT_URL;
 
 type TabId = 'variants' | 'details' | 'images' | 'seo' | 'analytics' | 'display';
 

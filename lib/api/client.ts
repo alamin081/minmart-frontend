@@ -2,7 +2,7 @@
  * ============================================================
  * MinMart API Client — Core Engine v2
  * ============================================================
- * - baseURL: NEXT_PUBLIC_API_URL (http://localhost:3000/api/v1)
+ * - baseURL: NEXT_PUBLIC_API_URL (/api/v1 — proxied via Next.js rewrites)
  * - JWT auto-attach from Zustand auth store
  * - 401 → silent refresh token rotation (retry ONCE)
  * - Normalized error: { message, status, data }

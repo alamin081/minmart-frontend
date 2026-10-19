@@ -24,8 +24,9 @@ import { useCategories } from '@/modules/catalog/hooks';
 import { collectionApi } from '@/lib/api/collection.api';
 import type { CreateCollectionRequest, CollectionRules, Collection } from '@/lib/api/collection.api';
 import { useQueryClient } from '@tanstack/react-query';
+import { env } from '@/config/env';
 
-const API_BASE = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000/api/v1';
+const API_BASE = env.BACKEND_DIRECT_URL;
 
 /** Always use the backend proxy endpoint for collection images.
  *  The proxy generates pre-signed URLs for S3 (private bucket) and
@@ -39,8 +40,8 @@ const getImageUrl = (url: string | null | undefined) => {
   if (url.startsWith('blob:')) return url;
   // All other URLs should go through proxy — this is only used as fallback
   if (url.startsWith('http')) return url;
-  const base = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1';
-  if (url.startsWith('/api/v1')) return `http://localhost:3000${url}`;
+  const base = env.API_BASE_URL;
+  if (url.startsWith('/api/v1')) return url;
   if (url.startsWith('/collections')) return `${base}${url}/raw?v=${Date.now()}`;
   return `${base}${url}`;
 };

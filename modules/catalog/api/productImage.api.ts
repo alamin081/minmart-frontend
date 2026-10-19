@@ -3,8 +3,9 @@
  * Endpoints: upload, list, serve (URL builder), set primary, delete
  */
 import { apiClient as api } from '@/lib/api';
+import { env } from '@/config/env';
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+const BASE_URL = env.BACKEND_DIRECT_URL;
 
 export const productImageApi = {
   /** Upload image file to a product */

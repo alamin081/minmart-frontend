@@ -10,6 +10,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight, LayoutGrid } from 'lucide-react';
 import { ProductCard } from '@/modules/products/components/ProductCard';
+import { env } from '@/config/env';
 
 interface CollectionSectionProps {
   collection: {
@@ -72,7 +73,7 @@ export function CollectionSection({ collection }: CollectionSectionProps) {
           {collection.image_url ? (
             <div className="w-8 h-8 rounded-lg overflow-hidden flex-shrink-0 border border-gray-100">
               <img
-                src={`${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000/api/v1'}/collections/${collection.id}/image/raw`}
+                src={`${env.BACKEND_DIRECT_URL}/collections/${collection.id}/image/raw`}
                 alt={collection.name}
                 className="w-full h-full object-cover"
               />

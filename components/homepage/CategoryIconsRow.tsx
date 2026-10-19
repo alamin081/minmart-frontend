@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation';
 import { useCategoryTree } from '@/hooks/useCategoryTree';
 import { ChevronRight } from 'lucide-react';
 import type { Category } from '@/types/product.types';
+import { env } from '@/config/env';
 
 /* ─── Helpers ──────────────────────────────────────────────── */
 
@@ -24,7 +25,7 @@ function flattenCategories(nodes: Category[]): Category[] {
   return result;
 }
 
-const API_BASE = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000/api/v1';
+const API_BASE = env.BACKEND_DIRECT_URL;
 
 function getCategoryImage(cat: Category): string | null {
   if (cat.images && Array.isArray(cat.images)) {
