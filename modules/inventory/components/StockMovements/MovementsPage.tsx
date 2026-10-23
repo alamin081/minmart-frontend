@@ -8,7 +8,7 @@ import { MovementsFilters } from './MovementsFilters';
 import { MovementsTable } from './MovementsTable';
 import { useStockMovements } from '../../hooks/useStockMovements';
 
-export function MovementsPage() {
+export function MovementsPage({ basePath = '/dashboard/admin' }: { basePath?: string } = {}) {
   const movements = useStockMovements();
 
   return (
@@ -53,6 +53,7 @@ export function MovementsPage() {
         isLoading={movements.isLoading}
         onPageChange={movements.setPage}
         onClearFilters={movements.clearFilters}
+        basePath={basePath}
       />
     </div>
   );
