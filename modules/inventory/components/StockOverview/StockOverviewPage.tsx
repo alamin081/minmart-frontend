@@ -15,7 +15,7 @@ import { AdjustStockModal } from '../Modals/AdjustStockModal';
 import { useStockOverview } from '../../hooks/useStockOverview';
 import { StockStatus, type StockItem } from '../../types/inventory.types';
 
-export function StockOverviewPage() {
+export function StockOverviewPage({ basePath = '/dashboard/admin' }: { basePath?: string } = {}) {
   const stock = useStockOverview();
   const [restockItem, setRestockItem] = useState<StockItem | null>(null);
   const [adjustItem, setAdjustItem] = useState<StockItem | null>(null);
@@ -74,6 +74,7 @@ export function StockOverviewPage() {
         onRestock={handleRestock}
         onAdjust={handleAdjust}
         onPageChange={stock.setPage}
+        basePath={basePath}
       />
 
       {/* Modals */}

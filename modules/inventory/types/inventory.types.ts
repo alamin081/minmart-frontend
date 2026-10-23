@@ -147,6 +147,8 @@ export interface RestockDto {
   variantId: number;
   warehouseId: number;
   quantity: number;
+  /** Type of restock: 'direct' | 'purchase_order'. Used for stock movement reference tracking. */
+  referenceType?: string;
   supplierId?: number;
   batchNumber?: string;
   manufacturingDate?: string;

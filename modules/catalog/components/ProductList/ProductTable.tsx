@@ -29,6 +29,8 @@ interface ProductTableProps {
   onSortChange: (field: string) => void;
   onDelete: (product: Product) => void;
   onRestore: (id: number) => void;
+  /** Base dashboard path (e.g. '/dashboard/admin' or '/dashboard/super-admin'). Defaults to '/dashboard/admin'. */
+  basePath?: string;
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -71,6 +73,7 @@ export function ProductTable({
   selectedIds, onSelectionChange,
   sortBy, sortOrder, onSortChange,
   onDelete, onRestore,
+  basePath = '/dashboard/admin',
 }: ProductTableProps) {
   const router = useRouter();
   const [openMenu, setOpenMenu] = useState<number | null>(null);
@@ -164,7 +167,7 @@ export function ProductTable({
                   <tr
                     key={p.id}
                     className={`border-b border-gray-50 hover:bg-violet-50/20 transition-colors cursor-pointer ${isSelected ? 'bg-violet-50/30' : ''}`}
-                    onClick={() => router.push(`/dashboard/admin/products/${p.id}`)}
+                    onClick={() => router.push(`${basePath}/products/${p.id}`)}
                   >
                     {/* Checkbox */}
                     <td className="px-4 py-4" onClick={(e) => e.stopPropagation()}>
@@ -260,21 +263,21 @@ export function ProductTable({
                             <div className="fixed inset-0 z-40" onClick={() => setOpenMenu(null)} />
                             <div className="absolute right-0 top-full z-50 mt-1 w-40 bg-white border border-gray-200 rounded-xl shadow-lg py-1">
                               <Link
-                                href={`/dashboard/admin/products/${p.id}`}
+                                href={`${basePath}/products/${p.id}`}
                                 className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
                                 onClick={() => setOpenMenu(null)}
                               >
                                 <Eye size={14} /> View
                               </Link>
                               <Link
-                                href={`/dashboard/admin/products/${p.id}/edit`}
+                                href={`${basePath}/products/${p.id}/edit`}
                                 className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
                                 onClick={() => setOpenMenu(null)}
                               >
                                 <Edit size={14} /> Edit
                               </Link>
                               <Link
-                                href={`/dashboard/admin/products/${p.id}/display`}
+                                href={`${basePath}/products/${p.id}/display`}
                                 className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
                                 onClick={() => setOpenMenu(null)}
                               >

@@ -16,9 +16,11 @@ interface BatchTableProps {
   isLoading: boolean;
   onPageChange: (page: number) => void;
   onClearFilters: () => void;
+  /** Base dashboard path (e.g. '/dashboard/admin' or '/dashboard/super-admin'). Defaults to '/dashboard/admin'. */
+  basePath?: string;
 }
 
-const BatchRow = memo(function BatchRow({ b }: { b: InventoryBatch }) {
+const BatchRow = memo(function BatchRow({ b, basePath = '/dashboard/admin' }: { b: InventoryBatch; basePath?: string }) {
   const expiryStatus = calculateExpiryStatus(b.expiry_date);
   const expiryCfg = EXPIRY_STATUS_CONFIG[expiryStatus];
   const daysLeft = getDaysUntilExpiry(b.expiry_date);
@@ -139,7 +141,7 @@ const BatchRow = memo(function BatchRow({ b }: { b: InventoryBatch }) {
       {/* PO */}
       <td className="px-4 py-3">
         {b.purchaseOrderNumber ? (
-          <a href={`/dashboard/admin/procurement`} className="text-xs font-medium text-violet-600 hover:text-violet-700 flex items-center gap-0.5">
+          <a href={`${basePath}/procurement`} className="text-xs font-medium text-violet-600 hover:text-violet-700 flex items-center gap-0.5">
             {b.purchaseOrderNumber} <ExternalLink size={10} />
           </a>
         ) : (
@@ -170,7 +172,7 @@ function SkeletonRows() {
   );
 }
 
-export function BatchTable({ items, meta, isLoading, onPageChange, onClearFilters }: BatchTableProps) {
+export function BatchTable({ items, meta, isLoading, onPageChange, onClearFilters, basePath = '/dashboard/admin' }: BatchTableProps) {
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
       <div className="overflow-x-auto">
@@ -194,7 +196,7 @@ export function BatchTable({ items, meta, isLoading, onPageChange, onClearFilter
                 </td>
               </tr>
             ) : (
-              items.map((b) => <BatchRow key={b.id} b={b} />)
+              items.map((b) => <BatchRow key={b.id} b={b} basePath={basePath} />)
             )}
           </tbody>
         </table>

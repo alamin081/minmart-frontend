@@ -29,6 +29,8 @@ interface StockTableProps {
   onRestock: (item: StockItem) => void;
   onAdjust: (item: StockItem) => void;
   onPageChange: (page: number) => void;
+  /** Base dashboard path (e.g. '/dashboard/admin' or '/dashboard/super-admin'). Defaults to '/dashboard/admin'. */
+  basePath?: string;
 }
 
 // ── Inline Threshold Editor ──────────────────────────────
@@ -107,10 +109,12 @@ const StockRow = memo(function StockRow({
   item,
   onRestock,
   onAdjust,
+  basePath = '/dashboard/admin',
 }: {
   item: StockItem;
   onRestock: (item: StockItem) => void;
   onAdjust: (item: StockItem) => void;
+  basePath?: string;
 }) {
   const { available, status } = computeStockState(
     item.stock,
@@ -241,7 +245,7 @@ const StockRow = memo(function StockRow({
             Adjust
           </button>
           <a
-            href={`/dashboard/admin/inventory/movements?sku=${item.variant.sku}`}
+            href={`${basePath}/inventory/movements?sku=${item.variant.sku}`}
             className="p-1.5 text-gray-400 hover:text-violet-600 rounded-lg hover:bg-gray-100 transition-colors opacity-0 group-hover:opacity-100"
             title="View movement history"
           >
@@ -382,6 +386,7 @@ export function StockTable({
   onRestock,
   onAdjust,
   onPageChange,
+  basePath = '/dashboard/admin',
 }: StockTableProps) {
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
@@ -433,6 +438,7 @@ export function StockTable({
                   item={item}
                   onRestock={onRestock}
                   onAdjust={onAdjust}
+                  basePath={basePath}
                 />
               ))
             )}

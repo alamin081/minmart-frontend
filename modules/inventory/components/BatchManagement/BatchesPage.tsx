@@ -9,7 +9,7 @@ import { BatchFilters } from './BatchFilters';
 import { BatchTable } from './BatchTable';
 import { useInventoryBatches } from '../../hooks/useInventoryBatches';
 
-export function BatchesPage() {
+export function BatchesPage({ basePath = '/dashboard/admin' }: { basePath?: string } = {}) {
   const batches = useInventoryBatches();
 
   return (
@@ -45,6 +45,7 @@ export function BatchesPage() {
         isLoading={batches.isLoading}
         onPageChange={batches.setPage}
         onClearFilters={batches.clearFilters}
+        basePath={basePath}
       />
     </div>
   );

@@ -15,18 +15,20 @@ interface MovementsTableProps {
   isLoading: boolean;
   onPageChange: (page: number) => void;
   onClearFilters: () => void;
+  /** Base dashboard path (e.g. '/dashboard/admin' or '/dashboard/super-admin'). Defaults to '/dashboard/admin'. */
+  basePath?: string;
 }
 
-const MovementRow = memo(function MovementRow({ m }: { m: StockMovement }) {
+const MovementRow = memo(function MovementRow({ m, basePath = '/dashboard/admin' }: { m: StockMovement; basePath?: string }) {
   const cfg = MOVEMENT_TYPE_CONFIG[m.type];
   const qtyDisplay = formatMovementQuantityChange(m);
   const positive = isPositiveMovement(m.type);
   const reservedChanged = m.reserved_before !== m.reserved_after;
 
   const refLink = m.reference_type === 'order' && m.reference_id
-    ? `/dashboard/admin/orders/${m.reference_id}`
+    ? `${basePath}/orders/${m.reference_id}`
     : m.reference_type === 'purchase_order' && m.reference_id
-      ? `/dashboard/admin/procurement/${m.reference_id}`
+      ? `${basePath}/procurement/${m.reference_id}`
       : null;
 
   const refLabel = m.reference_type === 'order'
@@ -153,7 +155,7 @@ function SkeletonRows() {
   );
 }
 
-export function MovementsTable({ items, meta, isLoading, onPageChange, onClearFilters }: MovementsTableProps) {
+export function MovementsTable({ items, meta, isLoading, onPageChange, onClearFilters, basePath = '/dashboard/admin' }: MovementsTableProps) {
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
       <div className="overflow-x-auto">
@@ -177,7 +179,7 @@ export function MovementsTable({ items, meta, isLoading, onPageChange, onClearFi
                 </td>
               </tr>
             ) : (
-              items.map((m) => <MovementRow key={m.id} m={m} />)
+              items.map((m) => <MovementRow key={m.id} m={m} basePath={basePath} />)
             )}
           </tbody>
         </table>
