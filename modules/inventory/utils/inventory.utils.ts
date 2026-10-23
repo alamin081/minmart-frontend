@@ -268,9 +268,13 @@ export function minutesSince(dateStr: string): number {
  */
 export function getInventoryImageSrc(url: string | null | undefined): string {
   if (!url) return '';
+  // Absolute URLs (http/https) — return as-is
   if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  // URLs already containing the API prefix — return as-is to avoid duplication
   const apiBase = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
   const cleanBase = apiBase.endsWith('/') ? apiBase.slice(0, -1) : apiBase;
+  if (url.startsWith(cleanBase + '/')) return url;
+  // Relative paths — prepend the API base
   const cleanUrl = url.startsWith('/') ? url : `/${url}`;
   return `${cleanBase}${cleanUrl}`;
 }

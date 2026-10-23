@@ -4,7 +4,7 @@
 'use client';
 
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { X, Loader2, AlertTriangle, ChevronDown, ChevronUp, Sparkles, Package } from 'lucide-react';
+import { X, Loader2, AlertTriangle, ChevronDown, ChevronUp, Sparkles, Package, Truck, FileText } from 'lucide-react';
 import { useRestock } from '../../hooks/useStockMutations';
 import { computeStockState, formatStockDisplay, generateBatchNumber } from '../../utils/inventory.utils';
 import { STOCK_STATUS_CONFIG, NOTES_MAX_LENGTH } from '../../constants/inventory.constants';
@@ -15,8 +15,11 @@ interface RestockModalProps {
   onClose: () => void;
 }
 
+type RestockType = 'direct' | 'purchase_order';
+
 export function RestockModal({ item, onClose }: RestockModalProps) {
   const modalRef = useRef<HTMLDivElement>(null);
+  const [restockType, setRestockType] = useState<RestockType>('direct');
   const [quantity, setQuantity] = useState<number | ''>('');
   const [supplierId, setSupplierId] = useState<number | undefined>();
   const [showBatch, setShowBatch] = useState(false);
@@ -31,6 +34,7 @@ export function RestockModal({ item, onClose }: RestockModalProps) {
   // Reset on item change
   useEffect(() => {
     if (item) {
+      setRestockType('direct');
       setQuantity('');
       setSupplierId(undefined);
       setShowBatch(false);
@@ -65,17 +69,18 @@ export function RestockModal({ item, onClose }: RestockModalProps) {
         variantId: item.variantId,
         warehouseId: item.warehouseId,
         quantity: Number(quantity),
+        referenceType: restockType,
         ...(supplierId && { supplierId }),
         ...(batchNumber && { batchNumber }),
         ...(mfgDate && { manufacturingDate: mfgDate }),
         ...(expiryDate && { expiryDate }),
-        ...(poRef && { purchaseOrderRef: poRef }),
+        ...(restockType === 'purchase_order' && poRef && { purchaseOrderRef: poRef }),
         ...(notes.trim() && { notes: notes.trim() }),
       };
 
       restockMut.mutate(dto);
     },
-    [item, quantity, supplierId, batchNumber, mfgDate, expiryDate, poRef, notes, restockMut],
+    [item, restockType, quantity, supplierId, batchNumber, mfgDate, expiryDate, poRef, notes, restockMut],
   );
 
   if (!item) return null;
@@ -111,6 +116,37 @@ export function RestockModal({ item, onClose }: RestockModalProps) {
           </div>
 
           <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-5">
+            {/* Restock Type Selector */}
+            <div>
+              <label className="block text-xs font-semibold text-gray-500 uppercase mb-2">Restock Type</label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setRestockType('direct')}
+                  className={`flex items-center gap-2 px-4 py-3 rounded-xl border-2 text-sm font-semibold transition-all ${
+                    restockType === 'direct'
+                      ? 'border-violet-500 bg-violet-50 text-violet-700'
+                      : 'border-gray-200 bg-white text-gray-500 hover:border-gray-300'
+                  }`}
+                >
+                  <Truck size={16} />
+                  Direct Restock
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRestockType('purchase_order')}
+                  className={`flex items-center gap-2 px-4 py-3 rounded-xl border-2 text-sm font-semibold transition-all ${
+                    restockType === 'purchase_order'
+                      ? 'border-violet-500 bg-violet-50 text-violet-700'
+                      : 'border-gray-200 bg-white text-gray-500 hover:border-gray-300'
+                  }`}
+                >
+                  <FileText size={16} />
+                  PO Restock
+                </button>
+              </div>
+            </div>
+
             {/* Current state */}
             <div className="grid grid-cols-3 gap-3">
               {[
@@ -200,14 +236,24 @@ export function RestockModal({ item, onClose }: RestockModalProps) {
                       </div>
                     )}
                   </div>
-                  {/* PO */}
-                  <div>
-                    <label className="block text-xs font-medium text-gray-500 mb-1">Purchase Order #</label>
-                    <input value={poRef} onChange={(e) => setPoRef(e.target.value)} placeholder="PO-2024-001" className={inputCls} />
-                  </div>
+                  {/* PO — only shown if PO mode is active inside batch section */}
+                  {restockType === 'purchase_order' && (
+                    <div>
+                      <label className="block text-xs font-medium text-gray-500 mb-1">Purchase Order #</label>
+                      <input value={poRef} onChange={(e) => setPoRef(e.target.value)} placeholder="PO-2024-001" className={inputCls} />
+                    </div>
+                  )}
                 </div>
               )}
             </div>
+
+            {/* PO Reference — shown outside batch section for PO mode */}
+            {restockType === 'purchase_order' && !showBatch && (
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">Purchase Order # <span className="text-gray-400 font-normal">(optional)</span></label>
+                <input value={poRef} onChange={(e) => setPoRef(e.target.value)} placeholder="PO-2024-001" className={inputCls} />
+              </div>
+            )}
 
             {/* Notes */}
             <div>

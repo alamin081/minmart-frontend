@@ -31,10 +31,16 @@ export function useRestock(callbacks?: { onSuccess?: () => void }) {
   return useMutation({
     mutationFn: (data: RestockDto) => inventoryApi.restock(data),
     onSuccess: (res) => {
-      const { movement } = res;
-      toast.success(
-        `Successfully restocked ${movement.quantity} ${movement.variant.unitDisplay} of ${movement.variant.name || movement.variant.product.name}`,
-      );
+      const movement = res?.movement;
+      if (movement?.variant) {
+        const name = movement.variant.product?.name || movement.variant.name || 'item';
+        const unitDisplay = movement.variant.unitDisplay || '';
+        toast.success(
+          `Successfully restocked +${movement.quantity} ${unitDisplay} of ${name}`,
+        );
+      } else {
+        toast.success('Stock restocked successfully');
+      }
       invalidateAll(qc);
       callbacks?.onSuccess?.();
     },
