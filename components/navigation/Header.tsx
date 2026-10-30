@@ -13,7 +13,9 @@
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { toast } from 'react-hot-toast';
 import { useAuthStore } from '@/stores/auth.store';
+import { signOut } from '@/lib/auth/sign-out';
 import { useCartStore } from '@/stores/cart.store';
 import { useLocationStore } from '@/stores/location.store';
 import { ROUTES } from '@/config/routes';
@@ -23,7 +25,16 @@ import { Search, MapPin, ChevronDown, User, ShoppingCart } from 'lucide-react';
 
 export function Header() {
   const router = useRouter();
-  const { isAuthenticated, user, logout } = useAuthStore();
+  const { isAuthenticated, user } = useAuthStore();
+
+  // B6: revoke on the server (and clear the cookie), then sign out every tab.
+  const handleLogout = async () => {
+    const { serverConfirmed } = await signOut();
+    if (!serverConfirmed) {
+      toast.error('Signed out here, but the server could not confirm. Use "Sign out of all devices" to be sure.');
+    }
+    router.push(ROUTES.HOME);
+  };
   const itemCount = useCartStore((s) => s.items.length);
   const { is_location_set, area, district, city, is_serviceable } = useLocationStore();
 
@@ -201,7 +212,7 @@ export function Header() {
                   {user.full_name.split(' ')[0]}
                 </Link>
                 <button
-                  onClick={logout}
+                  onClick={() => void handleLogout()}
                   className="text-sm text-red-500 hover:underline"
                 >
                   Logout

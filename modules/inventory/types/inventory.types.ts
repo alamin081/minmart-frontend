@@ -153,6 +153,13 @@ export interface RestockDto {
   expiryDate?: string;
   purchaseOrderRef?: string;
   notes?: string;
+  /**
+   * How this restock was sourced, recorded on the stock movement.
+   * Accepted by the backend RestockDto
+   * (src/inventory/dto/create-inventory.dto.ts) as an optional string;
+   * RestockModal sends 'direct' or 'purchase_order'.
+   */
+  referenceType?: string;
 }
 
 export interface AdjustStockDto {

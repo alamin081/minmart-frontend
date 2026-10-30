@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { authApi } from '@/lib/api';
+import { removeLegacyAuthStorage } from '@/lib/auth/session';
 import { useAuthStore } from '@/stores/auth.store';
 import { ROLE_DASHBOARD_MAP } from '@/config/navigation';
 import { ROUTES } from '@/config/routes';
@@ -52,10 +53,12 @@ export default function SignupPage() {
         password: form.password.trim(),
       });
 
-      login(data.user, data.access_token, data.refresh_token);
+      // B6: access token in memory; refresh token = HttpOnly mm_rt cookie.
+      login(data.user, data.access_token);
+      removeLegacyAuthStorage();
       const redirectTo = ROLE_DASHBOARD_MAP[data.user.role] || '/';
       router.push(redirectTo);
-    } catch (err: any) {
+    } catch (err: unknown) {
       // Extract all validation errors for display
       const errors = getApiValidationErrors(err);
       if (errors.length > 0) {

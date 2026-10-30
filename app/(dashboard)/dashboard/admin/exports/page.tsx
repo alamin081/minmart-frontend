@@ -9,10 +9,11 @@ import { useAuditLogs } from '@/modules/system/hooks/useAuditLogs';
 import { usePurchaseOrders } from '@/modules/procurement/hooks';
 import { useSuppliers } from '@/modules/procurement/hooks';
 import { useWarehouses } from '@/modules/inventory/hooks';
+import { useCustomers, CUSTOMER_ROLE } from '@/modules/users';
 import { exportToCSV, exportToJSON } from '@/modules/system/utils/exportUtils';
 import {
   ArrowLeft, Download, FileText, Users, Warehouse, Shield,
-  Loader2, CheckCircle, Package,
+  Loader2, CheckCircle, Package, UserCircle,
 } from 'lucide-react';
 
 interface ExportJob {
@@ -28,6 +29,7 @@ const EXPORTS: ExportJob[] = [
   { id: 'suppliers', label: 'Suppliers', icon: <Users size={20} />, description: 'All supplier records with contact info and status', color: 'from-teal-500 to-teal-600' },
   { id: 'purchase-orders', label: 'Purchase Orders', icon: <FileText size={20} />, description: 'PO list with supplier, warehouse, amounts, and status', color: 'from-blue-500 to-blue-600' },
   { id: 'warehouses', label: 'Warehouses', icon: <Warehouse size={20} />, description: 'All warehouse locations and configurations', color: 'from-indigo-500 to-indigo-600' },
+  { id: 'customers', label: 'Customers', icon: <UserCircle size={20} />, description: 'Customer accounts with contact details and status', color: 'from-rose-500 to-rose-600' },
 ];
 
 export default function ExportCenterPage() {
@@ -35,6 +37,8 @@ export default function ExportCenterPage() {
   const { data: suppliers } = useSuppliers();
   const { data: orders } = usePurchaseOrders();
   const { data: warehouses } = useWarehouses();
+  // Pinned to the customer role, like the Customers screens.
+  const { data: customerPage } = useCustomers({ page: 1, limit: 100, role: CUSTOMER_ROLE });
   const [exporting, setExporting] = useState<string | null>(null);
   const [completed, setCompleted] = useState<Set<string>>(new Set());
 
@@ -65,6 +69,15 @@ export default function ExportCenterPage() {
         const data = warehouses || [];
         if (format === 'csv') exportToCSV('warehouses', ['ID', 'Name', 'Code', 'Location', 'Status'], data.map((w) => [w.id, w.name, w.code, w.location || '', w.is_active ? 'Active' : 'Inactive']));
         else exportToJSON('warehouses', data);
+        break;
+      }
+      case 'customers': {
+        // Contact and account fields only. The credential columns are
+        // select:false server-side and are not in the Customer type,
+        // so there is nothing here that could carry one.
+        const data = customerPage?.data || [];
+        if (format === 'csv') exportToCSV('customers', ['ID', 'Name', 'Phone', 'Email', 'Status', 'Joined'], data.map((c) => [c.id, c.full_name || '', c.phone, c.email || '', c.status, c.created_at]));
+        else exportToJSON('customers', data);
         break;
       }
     }

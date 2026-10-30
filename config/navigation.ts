@@ -37,7 +37,8 @@ const SUPER_ADMIN_NAV: NavGroup[] = [
   {
     title: 'People',
     items: [
-      { href: '/dashboard/super-admin/users', label: 'Users', icon: '👥' },
+      { href: ROUTES.DASHBOARD.SUPER_ADMIN.USERS, label: 'Users', icon: '👥' },
+      { href: ROUTES.DASHBOARD.SUPER_ADMIN.CUSTOMERS, label: 'Customers', icon: '👤' },
       { href: '/dashboard/super-admin/sessions', label: 'Sessions', icon: '🔐' },
     ],
   },
@@ -52,7 +53,7 @@ const SUPER_ADMIN_NAV: NavGroup[] = [
   {
     title: 'Sales',
     items: [
-      { href: '/dashboard/super-admin/orders', label: 'Orders', icon: '📋' },
+      { href: ROUTES.DASHBOARD.SUPER_ADMIN.ORDERS, label: 'Orders', icon: '📋' },
       { href: '/dashboard/super-admin/payments', label: 'Payments', icon: '💳' },
       { href: '/dashboard/super-admin/coupons', label: 'Coupons', icon: '🎟️' },
     ],

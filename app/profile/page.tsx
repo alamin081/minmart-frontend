@@ -1,11 +1,13 @@
 'use client';
 
 import { useAuthStore } from '@/stores/auth.store';
+import { SignOutEverywhere } from '@/components/auth/SignOutEverywhere';
 
 export default function ProfilePage() {
   const { user } = useAuthStore();
 
   return (
+    <>
     <div className="bg-white rounded-xl shadow-sm border p-6">
       <h2 className="text-xl font-semibold text-gray-800 mb-6">Profile Information</h2>
       <div className="space-y-4">
@@ -27,5 +29,7 @@ export default function ProfilePage() {
         </div>
       </div>
     </div>
+    <SignOutEverywhere />
+    </>
   );
 }

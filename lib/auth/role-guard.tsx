@@ -6,16 +6,20 @@
  *   <RoleGuard allowedRoles={['ADMIN', 'SUPER_ADMIN']}>
  *     {children}
  *   </RoleGuard>
+ *
+ * B6: waits for a settled status (see AuthGuard). The role shown here is
+ * only a UX gate — the server enforces roles on every request.
  * ============================================================
  */
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth.store';
 import { ROUTES } from '@/config/routes';
 import type { UserRole } from '@/types/auth.types';
+import { AuthLoader, AuthUnavailable } from './auth-guard';
 
 interface RoleGuardProps {
   children: React.ReactNode;
@@ -23,36 +27,21 @@ interface RoleGuardProps {
   fallbackUrl?: string;
 }
 
-export function RoleGuard({
-  children,
-  allowedRoles,
-  fallbackUrl = ROUTES.UNAUTHORIZED,
-}: RoleGuardProps) {
+export function RoleGuard({ children, allowedRoles, fallbackUrl = ROUTES.UNAUTHORIZED }: RoleGuardProps) {
   const router = useRouter();
-  const { user, isAuthenticated } = useAuthStore();
-  const [authorized, setAuthorized] = useState(false);
+  const status = useAuthStore((s) => s.status);
+  const user = useAuthStore((s) => s.user);
+  const allowed = !!user && allowedRoles.includes(user.role);
 
   useEffect(() => {
-    if (!isAuthenticated || !user) {
+    if (status === 'anonymous') {
       router.replace(ROUTES.LOGIN);
-      return;
-    }
-
-    if (!allowedRoles.includes(user.role)) {
+    } else if (status === 'authenticated' && user && !allowed) {
       router.replace(fallbackUrl);
-      return;
     }
+  }, [status, user, allowed, router, fallbackUrl]);
 
-    setAuthorized(true);
-  }, [isAuthenticated, user, allowedRoles, router, fallbackUrl]);
-
-  if (!authorized) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-600" />
-      </div>
-    );
-  }
-
-  return <>{children}</>;
+  if (status === 'authenticated' && allowed) return <>{children}</>;
+  if (status === 'unavailable') return <AuthUnavailable />;
+  return <AuthLoader />;
 }

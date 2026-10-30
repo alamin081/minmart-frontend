@@ -5,6 +5,13 @@
 interface StatusBadgeProps {
   status: string;
   variant?: 'default' | 'success' | 'warning' | 'danger' | 'info' | 'purple';
+  /**
+   * Display text, when it differs from the raw status. Used where the
+   * stored value and the business wording diverge — DELIVERED reads as
+   * "Completed", an absent payment reads as "No payment". Defaults to
+   * the status with underscores replaced by spaces.
+   */
+  label?: string;
 }
 
 const VARIANT_CLASSES: Record<string, string> = {
@@ -26,12 +33,12 @@ const AUTO_VARIANT: Record<string, string> = {
   PERCENTAGE: 'info', FIXED: 'success',
 };
 
-export function StatusBadge({ status, variant }: StatusBadgeProps) {
+export function StatusBadge({ status, variant, label }: StatusBadgeProps) {
   const v = variant || AUTO_VARIANT[status] || 'default';
-  const label = status.replace(/_/g, ' ');
+  const text = label ?? status.replace(/_/g, ' ');
   return (
     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${VARIANT_CLASSES[v]}`}>
-      {label}
+      {text}
     </span>
   );
 }

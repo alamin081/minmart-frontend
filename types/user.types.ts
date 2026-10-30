@@ -35,4 +35,6 @@ export interface UpdateUserRoleRequest {
 
 export interface UserFilterQuery extends PaginationQuery {
   role?: UserRole;
+  /** Matches UserQueryDto.status on the backend. */
+  status?: AccountStatus;
 }

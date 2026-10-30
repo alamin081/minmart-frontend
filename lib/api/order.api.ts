@@ -3,10 +3,18 @@
  */
 import apiClient from './client';
 import type { Order, UpdateOrderStatusRequest, CancelOrderRequest } from '@/types/order.types';
-import type { PaginationQuery } from '@/types/api.types';
+import type { PaginationMeta } from '@/types/api.types';
+import type { OrderFilters } from '@/modules/orders/types';
 
 export const orderApi = {
-  async getAll(params?: PaginationQuery & { status?: string }) {
+  /**
+   * Admin/Manager order list.
+   *
+   * `params` is typed as OrderFilters because the backend runs with
+   * forbidNonWhitelisted: any key outside OrderQueryDto is a 400, not a
+   * silently ignored extra.
+   */
+  async getAll(params?: OrderFilters): Promise<{ data: Order[]; meta?: PaginationMeta }> {
     const res = await apiClient.get('/orders', { params });
     const d = res.data;
     return { data: d.data || d, meta: d.meta };
@@ -17,12 +25,12 @@ export const orderApi = {
     return res.data.data || res.data;
   },
 
-  async updateStatus(id: number, data: UpdateOrderStatusRequest) {
+  async updateStatus(id: number, data: UpdateOrderStatusRequest): Promise<Order> {
     const res = await apiClient.patch(`/orders/${id}/status`, data);
     return res.data.data || res.data;
   },
 
-  async cancel(id: number, data?: CancelOrderRequest) {
+  async cancel(id: number, data?: CancelOrderRequest): Promise<Order> {
     const res = await apiClient.post(`/orders/${id}/cancel`, data || {});
     return res.data.data || res.data;
   },

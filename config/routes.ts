@@ -23,6 +23,7 @@ export const ROUTES = {
   LOGIN: '/login',
   SIGNUP: '/signup',
   FORGOT_PASSWORD: '/forgot-password',
+  CHANGE_PASSWORD: '/change-password',
   RESET_PASSWORD: '/reset-password',
   VERIFY_OTP: '/verify-otp',
 
@@ -48,6 +49,8 @@ export const ROUTES = {
       ROOT: '/dashboard/super-admin',
       ANALYTICS: '/dashboard/super-admin/analytics',
       USERS: '/dashboard/super-admin/users',
+      CUSTOMERS: '/dashboard/super-admin/customers',
+      ORDERS: '/dashboard/super-admin/orders',
       ADMINS: '/dashboard/super-admin/admins',
       SETTINGS: '/dashboard/super-admin/settings',
       AUDIT_LOGS: '/dashboard/super-admin/audit-logs',

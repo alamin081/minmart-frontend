@@ -2,7 +2,7 @@
  * Analytics API — Admin dashboard analytics
  */
 import apiClient from './client';
-import type { RevenueAnalytics, SalesDataPoint, OrderStatusCount, TopProduct, LowStockProduct } from '@/types/global.types';
+import type { RevenueAnalytics, SalesDataPoint, OrderStatusCount, TopProduct, LowStockProduct, TodayOrdersSummary } from '@/types/global.types';
 
 export const analyticsApi = {
   async getRevenue(): Promise<RevenueAnalytics> {
@@ -17,6 +17,12 @@ export const analyticsApi = {
 
   async getOrderStats(): Promise<OrderStatusCount[]> {
     const res = await apiClient.get('/admin/analytics/orders');
+    return res.data.data || res.data;
+  },
+
+  /** Orders placed in the current Asia/Dhaka business day. */
+  async getTodayOrders(): Promise<TodayOrdersSummary> {
+    const res = await apiClient.get('/admin/analytics/orders/today');
     return res.data.data || res.data;
   },
 

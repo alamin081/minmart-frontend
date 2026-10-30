@@ -55,14 +55,28 @@ export default function CreatePOPage() {
   const [expectedDate, setExpectedDate] = useState('');
   const [reference, setReference] = useState('');
 
-  // Fetch all products (up to 1000) for derived segments
+  // Products for the derived segments and the product picker.
+  //
+  // TODO: paginate or search server-side. The limit was 1000, which the
+  // backend now rejects: PaginationQueryDto caps `limit` at 100
+  // (@Max(100)), so GET /products returned 400 and this list came back
+  // empty. 100 keeps the request valid, but a catalogue with more than
+  // 100 products will be INCOMPLETE here — the picker silently omits
+  // the rest. Fix by fetching on demand through the existing search
+  // endpoint rather than pulling the whole catalogue up front.
   const { data: allProductsData } = useQuery({
-    queryKey: ['products', { page: 1, limit: 1000 }],
-    queryFn: () => productApi.getAll({ page: 1, limit: 1000 }),
+    queryKey: ['products', { page: 1, limit: 100 }],
+    queryFn: () => productApi.getAll({ page: 1, limit: 100 }),
     staleTime: 60_000,
   });
 
-  // Fetch all stock items (up to 1000) for stock status calculations
+  // Stock items for stock-status calculations.
+  //
+  // TODO: still 1000, deliberately. GET /inventory/stock takes a raw
+  // @Query('limit') with no DTO, so it is not capped and this call does
+  // not fail today. Left alone on purpose: it should be lowered at the
+  // same time as @Max is added to the inventory endpoint, so the cap
+  // and the caller change together rather than breaking this page.
   const { data: allStockData } = useQuery({
     queryKey: ['inventory', 'stock', { page: 1, limit: 1000 }],
     queryFn: () => inventoryApi.getStock({ page: 1, limit: 1000 }),
