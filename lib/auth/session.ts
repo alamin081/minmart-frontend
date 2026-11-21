@@ -13,7 +13,21 @@
 
 import { APP_CONFIG } from '@/config/constants';
 import { useAuthStore } from '@/stores/auth.store';
+import { getQueryClient } from '@/lib/query/query-client';
 import { broadcastAuthEvent } from './cross-tab';
+
+/** Public catalog query roots safe to retain across sign-out; all other queries are purged. */
+const PUBLIC_QUERY_ROOTS = new Set([
+  'homepage-layouts',
+  'promo-banners',
+  'categories',
+  'collections',
+  'products',
+  'product-display',
+  'brands',
+  'tags',
+  'search',
+]);
 
 /** The refresh token a pre-B6 build left in localStorage, if any. Read-only. */
 export function readLegacyRefreshToken(): string | null {
@@ -44,5 +58,14 @@ export function removeLegacyAuthStorage(): void {
 export function endSessionLocally(): void {
   useAuthStore.getState().logout();
   removeLegacyAuthStorage();
+  // Purge authenticated / user-specific queries so a subsequent user never sees prior account data.
+  if (typeof window !== 'undefined') {
+    getQueryClient().removeQueries({
+      predicate: (query) => {
+        const root = query.queryKey[0];
+        return typeof root !== 'string' || !PUBLIC_QUERY_ROOTS.has(root);
+      },
+    });
+  }
   broadcastAuthEvent({ type: 'logged-out' });
 }
