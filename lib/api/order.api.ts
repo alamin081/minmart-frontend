@@ -6,6 +6,13 @@ import type { Order, UpdateOrderStatusRequest, CancelOrderRequest } from '@/type
 import type { PaginationMeta } from '@/types/api.types';
 import type { OrderFilters } from '@/modules/orders/types';
 
+export function generateIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `mm-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
 export const orderApi = {
   /**
    * Admin/Manager order list.
@@ -35,16 +42,25 @@ export const orderApi = {
     return res.data.data || res.data;
   },
 
-  async create(data: {
-    items: { product_id: number; variant_id: number; quantity: number }[];
-    shipping_address: string;
-    shipping_phone: string;
-    shipping_email?: string;
-    payment_method?: string;
-    coupon_code?: string;
-    notes?: string;
-  }): Promise<Order> {
-    const res = await apiClient.post('/orders', data);
+  async create(
+    data: {
+      items: { product_id: number; variant_id: number; quantity: number }[];
+      shipping_address: string;
+      shipping_phone: string;
+      shipping_email?: string;
+      payment_method?: string;
+      coupon_code?: string;
+      notes?: string;
+    },
+    options?: { idempotencyKey?: string },
+  ): Promise<Order> {
+    const res = await apiClient.post(
+      '/orders',
+      data,
+      options?.idempotencyKey
+        ? { headers: { 'Idempotency-Key': options.idempotencyKey } }
+        : undefined,
+    );
     return res.data.data || res.data;
   },
 };

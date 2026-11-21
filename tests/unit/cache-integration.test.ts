@@ -17,6 +17,7 @@ import { POST as revalidatePost } from '@/app/api/revalidate/route';
 import { endSessionLocally } from '@/lib/auth/session';
 import { getQueryClient } from '@/lib/query/query-client';
 import { buildClientCategoryTree } from '@/lib/utils/category-tree';
+import { generateIdempotencyKey } from '@/lib/api/order.api';
 import type { Category } from '@/types/product.types';
 
 describe('Wave 1 Frontend Cache Integration', () => {
@@ -168,6 +169,16 @@ describe('Wave 1 Frontend Cache Integration', () => {
       expect(tree[0].productCount).toBe(10);
       expect(tree[0].children?.[0].name).toBe('Atta');
       expect(source[0].productCount).toBe(2);
+    });
+  });
+
+  describe('generateIdempotencyKey', () => {
+    it('generates unique keys matching backend Idempotency-Key constraints', () => {
+      const k1 = generateIdempotencyKey();
+      const k2 = generateIdempotencyKey();
+      expect(k1).not.toBe(k2);
+      expect(k1).toMatch(/^[A-Za-z0-9._:-]{8,128}$/);
+      expect(k2).toMatch(/^[A-Za-z0-9._:-]{8,128}$/);
     });
   });
 });
