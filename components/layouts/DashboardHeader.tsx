@@ -8,7 +8,9 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { toast } from 'react-hot-toast';
 import { useAuthStore } from '@/stores/auth.store';
+import { signOut } from '@/lib/auth/sign-out';
 import { useUIStore } from '@/stores/ui.store';
 import { ROUTES } from '@/config/routes';
 import { ROLE_LABELS } from '@/constants/roles';
@@ -16,11 +18,15 @@ import { Menu } from 'lucide-react';
 
 export function DashboardHeader() {
   const router = useRouter();
-  const { user, logout } = useAuthStore();
+  const { user } = useAuthStore();
   const { toggleMobileSidebar } = useUIStore();
 
-  const handleLogout = () => {
-    logout();
+  // B6: revoke on the server (and clear the cookie), then sign out every tab.
+  const handleLogout = async () => {
+    const { serverConfirmed } = await signOut();
+    if (!serverConfirmed) {
+      toast.error('Signed out here, but the server could not confirm. Use "Sign out of all devices" to be sure.');
+    }
     router.push(ROUTES.LOGIN);
   };
 

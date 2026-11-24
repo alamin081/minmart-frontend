@@ -2,6 +2,8 @@
  * Order types matching backend entities
  */
 
+import type { PaymentStatus } from './api.types';
+
 export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'OUT_FOR_DELIVERY' | 'DELIVERED' | 'CANCELLED';
 
 export interface Order {
@@ -25,6 +27,30 @@ export interface Order {
   user?: { id: number; full_name: string; phone: string; email?: string };
   items?: OrderItem[];
   status_history?: OrderStatusHistory[];
+  /**
+   * Payment record for this order, joined by the backend.
+   *
+   * `null` means no payments row exists — every COD order, since order
+   * creation never writes one. That is NOT the same as a PENDING
+   * payment, which means an SSLCommerz session was opened and has not
+   * completed. Render the two differently; never show a missing payment
+   * as paid.
+   *
+   * `undefined` on responses from endpoints that do not join payment.
+   *
+   * Only these fields are sent: gateway_response and gateway_url are
+   * deliberately withheld from list and detail payloads.
+   */
+  payment?: OrderPayment | null;
+}
+
+/** The payment fields the orders API exposes. */
+export interface OrderPayment {
+  id: number;
+  status: PaymentStatus;
+  transaction_id: string | null;
+  payment_method: string | null;
+  paid_at: string | null;
 }
 
 export interface OrderItem {
@@ -56,3 +82,4 @@ export interface UpdateOrderStatusRequest {
 export interface CancelOrderRequest {
   reason?: string;
 }
+

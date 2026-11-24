@@ -9,6 +9,8 @@
  * ============================================================
  */
 
+import { parseRetryAfter, rateLimitMessage } from '@/lib/api/error-codes';
+
 export interface ParsedApiError {
   message: string;
   errors: string[];
@@ -20,6 +22,14 @@ export interface ParsedApiError {
  * Works with both normalized ApiError objects and raw Axios errors.
  */
 export function getApiErrorMessage(error: any): string {
+  // B7b-1: rate-limit refusals carry a machine code (LOGIN_RATE_LIMITED,
+  // REFRESH_RATE_LIMITED) — always show plain language with the wait.
+  const status: number | undefined = error?.status ?? error?.response?.status;
+  const code = error?.data?.message ?? error?.response?.data?.message;
+  const retryAfter = error?.retryAfterSeconds ?? parseRetryAfter(error?.response?.headers?.['retry-after']);
+  const limited = rateLimitMessage(code, status, retryAfter);
+  if (limited) return limited;
+
   // Handle our normalized ApiError format (from client.ts normalizeError)
   if (error?.data) {
     const data = error.data;

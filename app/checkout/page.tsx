@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { StorefrontShell } from '@/components/layouts/StorefrontShell';
 import { useCartStore } from '@/stores/cart.store';
 import { AuthGuard } from '@/lib/auth/auth-guard';
 import { couponApi, orderApi } from '@/lib/api';
+import { generateIdempotencyKey } from '@/lib/api/order.api';
 import { showToast } from '@/lib/utils/toast';
 import { getApiErrorMessage } from '@/lib/utils/error';
 import { Check, Ticket, X } from 'lucide-react';
@@ -26,6 +27,7 @@ export default function CheckoutPage() {
   const [couponDiscount, setCouponDiscount] = useState(0);
   const [validatingCoupon, setValidatingCoupon] = useState(false);
   const [submittingOrder, setSubmittingOrder] = useState(false);
+  const idempotencyRef = useRef<{ fingerprint: string; key: string } | null>(null);
 
   const handleApplyCoupon = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -83,7 +85,7 @@ export default function CheckoutPage() {
         quantity: item.quantity,
       }));
 
-      await orderApi.create({
+      const payload = {
         items: orderItems,
         shipping_address: address.trim(),
         shipping_phone: phone.trim(),
@@ -91,7 +93,14 @@ export default function CheckoutPage() {
         payment_method: paymentMethod,
         coupon_code: appliedCoupon || undefined,
         notes: notes.trim() || undefined,
-      });
+      };
+      const fingerprint = JSON.stringify(payload);
+      if (!idempotencyRef.current || idempotencyRef.current.fingerprint !== fingerprint) {
+        idempotencyRef.current = { fingerprint, key: generateIdempotencyKey() };
+      }
+
+      await orderApi.create(payload, { idempotencyKey: idempotencyRef.current.key });
+      idempotencyRef.current = null;
 
       showToast.success('Order placed successfully!');
       clearCart();

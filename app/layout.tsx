@@ -6,6 +6,7 @@
  */
 
 import type { Metadata } from 'next';
+import { connection } from 'next/server';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { AppProvider } from '@/providers/app-provider';
 import './globals.css';
@@ -25,11 +26,15 @@ export const metadata: Metadata = {
   description: 'Shop fresh groceries online with MinMart. Fast delivery, best prices.',
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Nonce CSP: every document renders per request, so Next can stamp this
+  // request's nonce (middleware.ts) on its scripts. A prerendered page
+  // would carry no nonce and be blocked once the strict policy is enforced.
+  await connection();
   return (
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased bg-gray-50`}>

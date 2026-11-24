@@ -85,6 +85,23 @@ export interface OrderStatusCount {
   count: number;
 }
 
+/**
+ * GET /admin/analytics/orders/today
+ *
+ * The business day is the Asia/Dhaka calendar day, resolved on the
+ * backend. The range fields say exactly which UTC window was counted —
+ * the frontend must not recompute that boundary.
+ */
+export interface TodayOrdersSummary {
+  timezone: string;
+  date: string;
+  range_start: string;
+  range_end: string;
+  total_orders: number;
+  /** Excludes CANCELLED orders. */
+  total_revenue: number;
+}
+
 export interface TopProduct {
   product_id: number;
   product_name: string;

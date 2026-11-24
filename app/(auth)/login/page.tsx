@@ -14,6 +14,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { ROLE_DASHBOARD_MAP } from '@/config/navigation';
 import { ROUTES } from '@/config/routes';
 import { getApiErrorMessage } from '@/lib/utils/error';
+import { removeLegacyAuthStorage } from '@/lib/auth/session';
 
 function LoginForm() {
   const router = useRouter();
@@ -35,13 +36,15 @@ function LoginForm() {
     try {
       const data = await authApi.login({ phone: phone.trim(), password: password.trim() });
 
-      // Store in Zustand (persisted to localStorage)
-      login(data.user, data.access_token, data.refresh_token);
+      // B6: access token in memory only; the refresh token is the HttpOnly
+      // mm_rt cookie the server just set. Any pre-B6 key is now obsolete.
+      login(data.user, data.access_token);
+      removeLegacyAuthStorage();
 
       // Redirect based on redirect parameter or role
       const redirectTo = redirectParam || ROLE_DASHBOARD_MAP[data.user.role] || '/';
       router.push(redirectTo);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setError(getApiErrorMessage(err));
     } finally {
       setLoading(false);

@@ -1,79 +1,65 @@
 /**
  * ============================================================
- * Home Page — Zepto-style layout
- * 1. Category icons row (L1 navigation)
- * 2. Featured collection sections (horizontal product scrolls)
- * 3. All Products grid (bottom)
+ * Home Page — Server Component Shell + Shared Redis SSR Hydration
  * ============================================================
+ * Prefetches public homepage data from NestJS (backed by Redis B cache)
+ * and hydrates TanStack Query on the client so there is no duplicate
+ * initial fetch waterfall while preserving full SEO & interactivity.
  */
 
-'use client';
+import type { Metadata } from 'next';
+import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
+import { createQueryClient } from '@/lib/query/query-client';
+import {
+  fetchServerCategoryTree,
+  fetchServerHomepageCollections,
+  fetchServerHomepageLayouts,
+  fetchServerPublicBanners,
+} from '@/lib/api/server-fetch';
+import { HomePageClient } from '@/components/homepage/HomePageClient';
+import { buildClientCategoryTree } from '@/lib/utils/category-tree';
 
-import { useEffect, useState } from 'react';
-import { StorefrontShell } from '@/components/layouts/StorefrontShell';
-import { CategoryIconsRow } from '@/components/homepage/CategoryIconsRow';
-import { FeaturedCollections } from '@/components/shared/FeaturedCollections';
-import { AllProductsGrid } from '@/components/homepage/AllProductsGrid';
-import { DynamicLayoutSection } from '@/components/homepage/DynamicLayoutSection';
-import { useLocationStore } from '@/stores/location.store';
-import { useDetectLocation } from '@/hooks/useLocation';
-import LocationModal from '@/components/location/LocationModal';
+export const metadata: Metadata = {
+  title: 'MinMart — Fresh Groceries Delivered Fast',
+  description:
+    'Order fresh vegetables, groceries, daily essentials, and household items online from MinMart with fast delivery across Bangladesh.',
+  openGraph: {
+    title: 'MinMart — Fresh Groceries Delivered Fast',
+    description:
+      'Shop fresh groceries, daily essentials, and exclusive deals on MinMart.',
+    type: 'website',
+  },
+};
 
-export default function HomePage() {
-  const { is_location_set } = useLocationStore();
-  const [showLocationModal, setShowLocationModal] = useState(false);
-  const { detect } = useDetectLocation();
+export default async function HomePage() {
+  const queryClient = createQueryClient();
 
-  // Auto-detect location on load or fallback to manual modal after 3 seconds
-  useEffect(() => {
-    if (!is_location_set) {
-      // Attempt to detect location automatically
-      detect();
+  const [layouts, banners, categories, collections] = await Promise.all([
+    fetchServerHomepageLayouts(),
+    fetchServerPublicBanners(),
+    fetchServerCategoryTree(true),
+    fetchServerHomepageCollections(10),
+  ]);
 
-      // Fallback: if user blocks permission or it fails, show the modal after 3 seconds
-      const timer = setTimeout(() => {
-        const currentStore = useLocationStore.getState();
-        if (!currentStore.is_location_set) {
-          setShowLocationModal(true);
-        }
-      }, 3000);
-
-      return () => clearTimeout(timer);
-    }
-  }, [is_location_set, detect]);
+  if (layouts) {
+    queryClient.setQueryData(['homepage-layouts', 'public'], layouts);
+  }
+  if (banners) {
+    queryClient.setQueryData(['promo-banners', 'homepage'], banners);
+  }
+  if (categories) {
+    queryClient.setQueryData(
+      ['categories', 'tree', { includeProductCount: true }],
+      buildClientCategoryTree(categories),
+    );
+  }
+  if (collections) {
+    queryClient.setQueryData(['collections', 'homepage', 10], collections);
+  }
 
   return (
-    <StorefrontShell>
-      <div className="w-full max-w-[1440px] mx-auto px-3 sm:px-4 space-y-4">
-        {/* Promo: Hero Top Banner */}
-        <DynamicLayoutSection zone="HERO_TOP" />
-
-        {/* Section 1: Category Icons Row (L1 Navigation Shortcuts) */}
-        <CategoryIconsRow />
-
-        {/* Promo: Hero Bottom Banner */}
-        <DynamicLayoutSection zone="HERO_BOTTOM" />
-
-        {/* Section 2: Featured Collection Sections (Zepto-style horizontal scrolls) */}
-        <FeaturedCollections />
-
-        {/* Promo: Mid Page Banner */}
-        <DynamicLayoutSection zone="MID_PAGE" />
-
-        {/* Section 3: All Products Grid (Unified Single Product Feed) */}
-        <div className="border-t border-gray-100 pt-6">
-          <AllProductsGrid />
-        </div>
-
-        {/* Promo: Bottom Banner */}
-        <DynamicLayoutSection zone="BOTTOM" />
-      </div>
-
-      {/* Auto location modal */}
-      <LocationModal
-        isOpen={showLocationModal}
-        onClose={() => setShowLocationModal(false)}
-      />
-    </StorefrontShell>
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <HomePageClient />
+    </HydrationBoundary>
   );
 }
