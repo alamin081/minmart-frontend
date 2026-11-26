@@ -44,9 +44,12 @@ RUN addgroup --system --gid 1001 nodejs && \
 RUN apk add --no-cache curl
 
 # Copy standalone output (in Docker/Linux, server.js is at .next/standalone/)
-COPY --from=builder /app/.next/standalone ./
-COPY --from=builder /app/.next/static ./.next/static
-COPY --from=builder /app/public ./public
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+COPY --from=builder --chown=nextjs:nodejs /app/public ./public
+
+# Ensure /app/.next and its prerender/ISR cache directory are owned by nextjs
+RUN mkdir -p /app/.next/cache && chown -R nextjs:nodejs /app/.next
 
 USER nextjs
 
