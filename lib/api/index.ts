@@ -5,6 +5,7 @@ export { default as apiClient } from './client';
 export type { ApiError } from './client';
 
 export { authApi } from './auth.api';
+export { addressApi } from './address.api';
 export { userApi } from './user.api';
 export { productApi } from './product.api';
 export { categoryApi } from './category.api';

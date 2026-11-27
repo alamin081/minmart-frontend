@@ -61,7 +61,7 @@ export interface OrderItem {
   quantity: number;
   unit_price: number;
   total_price: number;
-  product?: { id: number; name: string; images?: any[] };
+  product?: { id: number; name: string; images?: unknown[] };
 }
 
 export interface OrderStatusHistory {
@@ -81,5 +81,52 @@ export interface UpdateOrderStatusRequest {
 
 export interface CancelOrderRequest {
   reason?: string;
+}
+
+export interface OrderInvoiceItem {
+  product_name: string;
+  product_slug: string;
+  product_image_url: string | null;
+  variant_name: string | null;
+  variant_sku: string;
+  variant_unit: string | null;
+  variant_quantity: number | null;
+  quantity: number;
+  unit_price: number;
+  compare_at_price: number | null;
+  discount_applied: number;
+  tax_amount: number;
+  total_price: number;
+}
+
+export interface OrderInvoice {
+  invoice_number: string;
+  order_number: string;
+  order_date: string;
+  order_status: OrderStatus;
+  customer: {
+    id: number;
+    name: string;
+    email: string | null;
+    phone: string;
+  } | null;
+  shipping: {
+    address: string;
+    phone: string;
+    email: string | null;
+  };
+  items: OrderInvoiceItem[];
+  pricing: {
+    subtotal: number;
+    discount: number;
+    tax: number;
+    delivery_charge: number;
+    total: number;
+  };
+  payment: {
+    method: string;
+    coupon_code: string | null;
+  };
+  notes: string | null;
 }
 

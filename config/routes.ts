@@ -30,8 +30,10 @@ export const ROUTES = {
   // Protected - User
   CART: '/cart',
   CHECKOUT: '/checkout',
+  CHECKOUT_CONFIRMATION: (orderId: string | number) => `/checkout/confirmation?orderId=${orderId}`,
   PROFILE: '/profile',
   PROFILE_ORDERS: '/profile/orders',
+  PROFILE_ORDER_DETAIL: (id: string | number) => `/profile/orders/${id}`,
   PROFILE_WISHLIST: '/profile/wishlist',
   PROFILE_ADDRESSES: '/profile/addresses',
   PROFILE_NOTIFICATIONS: '/profile/notifications',

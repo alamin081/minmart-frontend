@@ -2,9 +2,23 @@
  * Orders API
  */
 import apiClient from './client';
-import type { Order, UpdateOrderStatusRequest, CancelOrderRequest } from '@/types/order.types';
+import type { Order, OrderInvoice, UpdateOrderStatusRequest, CancelOrderRequest } from '@/types/order.types';
 import type { PaginationMeta } from '@/types/api.types';
 import type { OrderFilters } from '@/modules/orders/types';
+
+export interface CreateOrderPayload {
+  items: { product_id: number; variant_id: number; quantity: number }[];
+  address_id?: number;
+  shipping_name?: string;
+  shipping_address?: string;
+  shipping_area?: string;
+  shipping_city?: string;
+  shipping_phone?: string;
+  shipping_email?: string;
+  payment_method?: string;
+  coupon_code?: string;
+  notes?: string;
+}
 
 export function generateIdempotencyKey(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -27,8 +41,19 @@ export const orderApi = {
     return { data: d.data || d, meta: d.meta };
   },
 
+  async getMyOrders(params?: { page?: number; limit?: number }): Promise<{ data: Order[]; meta?: PaginationMeta }> {
+    const res = await apiClient.get('/orders/my', { params });
+    const d = res.data;
+    return { data: d.data || d, meta: d.meta };
+  },
+
   async getById(id: number): Promise<Order> {
     const res = await apiClient.get(`/orders/${id}`);
+    return res.data.data || res.data;
+  },
+
+  async getInvoice(id: number): Promise<OrderInvoice> {
+    const res = await apiClient.get(`/orders/${id}/invoice`);
     return res.data.data || res.data;
   },
 
@@ -43,15 +68,7 @@ export const orderApi = {
   },
 
   async create(
-    data: {
-      items: { product_id: number; variant_id: number; quantity: number }[];
-      shipping_address: string;
-      shipping_phone: string;
-      shipping_email?: string;
-      payment_method?: string;
-      coupon_code?: string;
-      notes?: string;
-    },
+    data: CreateOrderPayload,
     options?: { idempotencyKey?: string },
   ): Promise<Order> {
     const res = await apiClient.post(
