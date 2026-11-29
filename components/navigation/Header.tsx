@@ -21,6 +21,7 @@ import { useLocationStore } from '@/stores/location.store';
 import { ROUTES } from '@/config/routes';
 import { ROLE_DASHBOARD_MAP } from '@/config/navigation';
 import LocationModal from '@/components/location/LocationModal';
+import { BrandLogo } from '@/components/shared/BrandLogo';
 import { Search, MapPin, ChevronDown, User, ShoppingCart } from 'lucide-react';
 
 export function Header() {
@@ -70,11 +71,8 @@ export function Header() {
         {/* Row 1 */}
         <div className="flex items-center justify-between px-3 h-12">
           {/* Logo */}
-          <Link href={ROUTES.HOME} className="flex-shrink-0">
-            <h1 className="text-xl font-extrabold tracking-wide">
-              <span className="text-blue-600">MIN</span>
-              <span className="text-red-500">MART</span>
-            </h1>
+          <Link href={ROUTES.HOME} className="flex-shrink-0 flex items-center">
+            <BrandLogo className="h-9 sm:h-10 w-auto" priority />
           </Link>
 
           {/* Location Button (compact) */}
@@ -154,11 +152,8 @@ export function Header() {
        *  Single row: Logo | Location | Search | Cart | Auth
        * ════════════════════════════════════════════════════ */}
       <header className="hidden md:flex w-full h-16 items-center px-6 shadow-md bg-white fixed top-0 left-0 z-40">
-        <Link href={ROUTES.HOME}>
-          <h1 className="text-3xl lg:text-4xl font-extrabold tracking-wide">
-            <span className="text-blue-600">MIN</span>
-            <span className="text-red-500">MART</span>
-          </h1>
+        <Link href={ROUTES.HOME} className="flex-shrink-0 flex items-center">
+          <BrandLogo className="h-12 lg:h-14 w-auto" priority />
         </Link>
 
         <nav className="flex items-center flex-1 justify-between ml-8 text-black">
